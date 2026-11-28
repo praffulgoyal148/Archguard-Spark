@@ -1,0 +1,2639 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans:
+    "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-grid: var(--grid);
+  --color-aws: var(--aws);
+  --color-azure: var(--azure);
+  --color-gcp: var(--gcp);
+}
+
+:root {
+  --radius: 0.6rem;
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.22 0.02 258);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.955 0.005 250);
+  --grid: oklch(0.885 0.008 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.02 258);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.02 258);
+  --primary: oklch(0.55 0.13 205);
+  --primary-foreground: oklch(0.99 0.003 250);
+  --secondary: oklch(0.95 0.006 250);
+  --secondary-foreground: oklch(0.26 0.02 258);
+  --muted: oklch(0.955 0.005 250);
+  --muted-foreground: oklch(0.5 0.017 258);
+  --accent: oklch(0.94 0.012 220);
+  --accent-foreground: oklch(0.24 0.02 258);
+  --destructive: oklch(0.56 0.2 25);
+  --destructive-foreground: oklch(0.99 0.003 250);
+  --success: oklch(0.56 0.13 158);
+  --success-foreground: oklch(0.99 0.003 250);
+  --warning: oklch(0.66 0.15 68);
+  --warning-foreground: oklch(0.18 0.02 60);
+  --info: oklch(0.55 0.15 265);
+  --border: oklch(0.9 0.008 250);
+  --input: oklch(0.9 0.008 250);
+  --ring: oklch(0.55 0.13 205);
+  --aws: oklch(0.63 0.15 60);
+  --azure: oklch(0.55 0.17 250);
+  --gcp: oklch(0.56 0.14 148);
+  --chart-1: oklch(0.55 0.13 205);
+  --chart-2: oklch(0.56 0.13 158);
+  --chart-3: oklch(0.55 0.15 265);
+  --chart-4: oklch(0.66 0.15 68);
+  --chart-5: oklch(0.58 0.17 20);
+  --sidebar: oklch(0.975 0.004 250);
+  --sidebar-foreground: oklch(0.27 0.02 258);
+  --sidebar-primary: oklch(0.55 0.13 205);
+  --sidebar-primary-foreground: oklch(0.99 0.003 250);
+  --sidebar-accent: oklch(0.93 0.012 220);
+  --sidebar-accent-foreground: oklch(0.22 0.02 258);
+  --sidebar-border: oklch(0.9 0.008 250);
+  --sidebar-ring: oklch(0.55 0.13 205);
+  --shadow-panel: 0 18px 40px -28px oklch(0.3 0.03 258 / 0.45);
+  --gradient-hero: radial-gradient(
+    120% 120% at 50% 0%,
+    color-mix(in oklab, var(--primary) 12%, transparent),
+    transparent 60%
+  );
+}
+
+.dark {
+  --background: oklch(0.168 0.014 258);
+  --foreground: oklch(0.955 0.006 250);
+  --surface: oklch(0.204 0.015 258);
+  --surface-2: oklch(0.243 0.016 258);
+  --grid: oklch(0.32 0.018 258);
+  --card: oklch(0.204 0.015 258);
+  --card-foreground: oklch(0.955 0.006 250);
+  --popover: oklch(0.21 0.016 258);
+  --popover-foreground: oklch(0.955 0.006 250);
+  --primary: oklch(0.74 0.135 196);
+  --primary-foreground: oklch(0.17 0.02 240);
+  --secondary: oklch(0.26 0.017 258);
+  --secondary-foreground: oklch(0.94 0.006 250);
+  --muted: oklch(0.25 0.015 258);
+  --muted-foreground: oklch(0.68 0.014 258);
+  --accent: oklch(0.28 0.02 258);
+  --accent-foreground: oklch(0.96 0.006 250);
+  --destructive: oklch(0.63 0.2 22);
+  --destructive-foreground: oklch(0.98 0.005 250);
+  --success: oklch(0.72 0.15 158);
+  --success-foreground: oklch(0.17 0.02 240);
+  --warning: oklch(0.78 0.15 76);
+  --warning-foreground: oklch(0.18 0.02 60);
+  --info: oklch(0.7 0.12 265);
+  --border: oklch(0.3 0.016 258);
+  --input: oklch(0.3 0.016 258);
+  --ring: oklch(0.74 0.135 196);
+  --aws: oklch(0.78 0.15 66);
+  --azure: oklch(0.68 0.15 245);
+  --gcp: oklch(0.72 0.15 145);
+  --chart-1: oklch(0.74 0.135 196);
+  --chart-2: oklch(0.72 0.15 158);
+  --chart-3: oklch(0.7 0.12 265);
+  --chart-4: oklch(0.78 0.15 76);
+  --chart-5: oklch(0.68 0.16 20);
+  --sidebar: oklch(0.145 0.014 258);
+  --sidebar-foreground: oklch(0.86 0.008 250);
+  --sidebar-primary: oklch(0.74 0.135 196);
+  --sidebar-primary-foreground: oklch(0.17 0.02 240);
+  --sidebar-accent: oklch(0.23 0.016 258);
+  --sidebar-accent-foreground: oklch(0.96 0.006 250);
+  --sidebar-border: oklch(0.26 0.016 258);
+  --sidebar-ring: oklch(0.74 0.135 196);
+  --shadow-panel: 0 18px 40px -24px oklch(0 0 0 / 0.8);
+}
+
+.archguard-sidebar {
+  overflow: hidden;
+  background: var(--sidebar);
+}
+
+.archguard-sidebar-link {
+  border: 1px solid transparent;
+  color: color-mix(in oklab, var(--sidebar-foreground) 86%, transparent);
+}
+
+.archguard-sidebar-link:hover {
+  border-color: color-mix(in oklab, var(--sidebar-primary) 9%, transparent);
+  background: color-mix(in oklab, var(--sidebar-accent) 60%, transparent);
+  color: var(--sidebar-accent-foreground);
+}
+
+.archguard-sidebar-link--active {
+  border-color: color-mix(in oklab, var(--sidebar-primary) 12%, transparent);
+  background: color-mix(in oklab, var(--sidebar-primary) 9%, transparent);
+  box-shadow: inset 2px 0 0 var(--sidebar-primary), 0 8px 20px -16px var(--sidebar-primary);
+}
+
+.archguard-sidebar-note {
+  border-color: color-mix(in oklab, var(--sidebar-primary) 18%, var(--sidebar-border));
+  background: color-mix(in oklab, var(--sidebar-accent) 42%, transparent);
+}
+
+.auth-dialog {
+  background: color-mix(in oklab, var(--surface) 96%, var(--primary));
+  box-shadow: 0 24px 70px -32px oklch(0 0 0 / 0.55);
+}
+
+.auth-dialog form > label {
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--background) 88%, var(--primary));
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.auth-dialog form > label:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
+  transform: translateY(-1px);
+}
+
+.auth-dialog form > button[type="submit"] {
+  box-shadow: 0 10px 20px -14px var(--primary);
+}
+
+.ai-message-in {
+  animation: ai-message-in 180ms ease-out both;
+}
+
+.ai-thinking-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  animation: ai-thinking-bounce 900ms ease-in-out infinite;
+}
+
+.ai-thinking-dot:nth-of-type(3) { animation-delay: 120ms; }
+.ai-thinking-dot:nth-of-type(4) { animation-delay: 240ms; }
+.ai-thinking-dot:nth-of-type(5) { animation-delay: 360ms; }
+
+@keyframes ai-message-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ai-thinking-bounce {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+/* Laptop widths have less room after the navigation and designer library are
+   accounted for. Keep the same toolbar structure, but let its text labels
+   collapse to icon-only controls before anything can push the canvas out. */
+:root {
+  --sidebar-width: 236px;
+  --designer-library-width: 248px;
+}
+
+.designer-project-meta > div {
+  min-width: 0;
+}
+
+/* The floating reviewer lives inside the canvas. Size it from that available
+   space so it contracts with the canvas on smaller laptop screens. */
+.designer-ai-reviewer-anchor {
+  container-type: inline-size;
+}
+
+.designer-ai-reviewer {
+  width: min(420px, calc(100cqw - 1rem));
+  height: min(500px, calc(100dvh - 5rem), calc(100cqw * 1.25));
+  max-height: calc(100dvh - 5rem);
+}
+
+@container (max-width: 420px) {
+  .designer-ai-reviewer {
+    border-radius: 1rem;
+  }
+
+  .designer-ai-reviewer header {
+    gap: 0.375rem;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .designer-ai-reviewer header img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .designer-ai-reviewer header h2 {
+    font-size: 0.75rem;
+  }
+
+  .designer-ai-reviewer header p {
+    font-size: 0.5625rem;
+  }
+
+  .designer-ai-reviewer > div {
+    padding: 0.625rem;
+  }
+
+  .designer-ai-reviewer [class*="text-[11px]"],
+  .designer-ai-reviewer [class*="text-[10px]"],
+  .designer-ai-reviewer [class*="text-[9px]"] {
+    font-size: clamp(0.5625rem, 2.8cqw, 0.6875rem) !important;
+  }
+
+  .designer-ai-reviewer [class*="text-"] {
+    font-size: clamp(0.5625rem, 2.8cqw, 0.75rem) !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestion-chip {
+    padding: 0.25rem 0.375rem;
+    font-size: clamp(0.5rem, 2.5cqw, 0.625rem) !important;
+    line-height: 1.15;
+  }
+
+  .designer-ai-reviewer .ai-chat-message {
+    padding: 0.375rem 0.5rem;
+    font-size: clamp(0.5625rem, 2.6cqw, 0.6875rem) !important;
+    line-height: 1.35;
+  }
+
+  .designer-ai-reviewer .ai-thinking-message {
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+    font-size: clamp(0.5625rem, 2.6cqw, 0.6875rem) !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-form {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+
+  .designer-ai-reviewer .ai-chat-input {
+    min-height: 1.625rem;
+    padding: 0.25rem 0.5rem;
+    font-size: clamp(0.5625rem, 2.6cqw, 0.6875rem) !important;
+    line-height: 1.25;
+  }
+
+  .designer-ai-reviewer .ai-send-button {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+}
+
+@container (max-width: 320px) {
+  .designer-ai-reviewer {
+    border-radius: 0.75rem;
+  }
+
+  .designer-ai-reviewer header {
+    padding: 0.375rem 0.5rem;
+  }
+
+  .designer-ai-reviewer > div {
+    padding: 0.5rem;
+  }
+
+  .designer-ai-reviewer [class*="text-"] {
+    font-size: clamp(0.5rem, 2.5cqw, 0.6875rem) !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestion-chip {
+    padding: 0.1875rem 0.25rem;
+    font-size: clamp(0.5rem, 2.3cqw, 0.5625rem) !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-message {
+    padding: 0.25rem 0.375rem;
+  }
+
+  .designer-ai-reviewer .ai-thinking-message {
+    padding: 0.25rem 0.375rem;
+  }
+
+  .designer-ai-reviewer .ai-chat-form {
+    padding: 0.375rem;
+  }
+
+  .designer-ai-reviewer .ai-chat-input,
+  .designer-ai-reviewer .ai-send-button {
+    min-height: 1.5rem;
+  }
+
+  .designer-ai-reviewer .ai-send-button {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1440px) {
+  .designer-ai-reviewer {
+    width: min(335px, calc(100cqw - 1rem), calc(100vw - 2rem));
+    height: min(425px, calc(100dvh - 5rem), calc(100cqw * 1.15));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .designer-ai-reviewer {
+    width: min(305px, calc(100cqw - 1rem), calc(100vw - 2rem));
+    height: min(385px, calc(100dvh - 5rem), calc(100cqw * 1.1));
+  }
+}
+
+/* Use viewport breakpoints as a fallback when the canvas itself is still
+   wider than the chatbot, preventing its container query from activating. */
+@media (min-width: 768px) and (max-width: 1440px) {
+  .designer-ai-reviewer [class*="text-"] {
+    font-size: 0.625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestion-chip {
+    padding: 0.1875rem 0.25rem !important;
+    font-size: 0.5625rem !important;
+    line-height: 1.1 !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-message,
+  .designer-ai-reviewer .ai-thinking-message {
+    padding: 0.25rem 0.375rem !important;
+    font-size: 0.625rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-form {
+    padding: 0.375rem !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-input {
+    min-height: 1.5rem !important;
+    padding: 0.1875rem 0.375rem !important;
+    font-size: 0.625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-send-button {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .designer-ai-reviewer [class*="text-"] {
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestion-chip {
+    padding: 0.125rem 0.1875rem !important;
+    font-size: 0.5rem !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-message,
+  .designer-ai-reviewer .ai-thinking-message {
+    padding: 0.1875rem 0.25rem !important;
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-form {
+    padding: 0.25rem !important;
+  }
+
+  .designer-ai-reviewer .ai-chat-input {
+    min-height: 1.375rem !important;
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-send-button {
+    width: 1.375rem !important;
+    height: 1.375rem !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1440px) {
+  .designer-ai-reviewer .ai-reviewer-header {
+    min-height: 2.25rem !important;
+    padding: 0.25rem 0.375rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header img {
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header h2 {
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header p {
+    margin-top: 0 !important;
+    font-size: 0.4375rem !important;
+  }
+
+  .designer-ai-reviewer .ai-welcome-message {
+    padding: 0.25rem 0.375rem !important;
+    font-size: 0.5625rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .designer-ai-reviewer .ai-welcome-message p {
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestions-section {
+    gap: 0.25rem !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestions-section > p {
+    font-size: 0.5rem !important;
+    line-height: 1 !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestions-section .ai-suggestion-chip {
+    min-height: 1.125rem !important;
+    padding: 0.125rem 0.1875rem !important;
+    font-size: 0.5rem !important;
+    line-height: 1 !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .designer-ai-reviewer .ai-reviewer-header {
+    min-height: 2rem !important;
+    padding: 0.1875rem 0.25rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header img {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header h2 {
+    font-size: 0.5rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header p,
+  .designer-ai-reviewer .ai-welcome-message,
+  .designer-ai-reviewer .ai-welcome-message p {
+    font-size: 0.5rem !important;
+  }
+
+  .designer-ai-reviewer .ai-welcome-message {
+    padding: 0.1875rem 0.25rem !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestions-section > p {
+    font-size: 0.4375rem !important;
+  }
+
+  .designer-ai-reviewer .ai-suggestions-section .ai-suggestion-chip {
+    min-height: 1rem !important;
+    padding: 0.0625rem 0.125rem !important;
+    font-size: 0.4375rem !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1440px) {
+  .designer-ai-reviewer .ai-reviewer-header h2 {
+    font-size: 0.6875rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header p {
+    font-size: 0.5rem !important;
+  }
+
+  .designer-ai-reviewer .ai-score-summary {
+    font-size: 0.625rem !important;
+    font-weight: 700 !important;
+    color: rgb(3 105 161) !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .designer-ai-reviewer .ai-reviewer-header h2 {
+    font-size: 0.625rem !important;
+  }
+
+  .designer-ai-reviewer .ai-reviewer-header p {
+    font-size: 0.4375rem !important;
+  }
+
+  .designer-ai-reviewer .ai-score-summary {
+    font-size: 0.5625rem !important;
+    font-weight: 700 !important;
+    color: rgb(3 105 161) !important;
+  }
+}
+
+/* Make the review pane fluid even when the browser reports a larger CSS
+   viewport because of display scaling. The panel keeps the user's resize
+   value on large screens, but contracts with the available workspace. */
+.designer-review-panel {
+  container-type: inline-size;
+  width: min(var(--review-panel-width), 620px) !important;
+  max-width: 100% !important;
+  min-width: 0;
+  flex-shrink: 1 !important;
+}
+
+.designer-review-panel .review-panel-header,
+.designer-review-panel .review-panel-tabs,
+.designer-review-panel .review-panel-scroll,
+.designer-review-panel .review-panel-footer,
+.designer-review-panel .tab-panel-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.designer-review-panel .review-panel-scroll {
+  overflow-x: hidden;
+}
+
+.designer-review-panel .review-panel-scroll p,
+.designer-review-panel .review-panel-scroll li,
+.designer-review-panel .review-panel-scroll span,
+.designer-review-panel .review-panel-scroll div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Scale the pane from its actual rendered width, not only from viewport
+   breakpoints. This also works when the user resizes the pane manually. */
+@container (max-width: 420px) {
+  .designer-review-panel .review-score-ring {
+    width: clamp(84px, 30cqw, 132px) !important;
+    height: clamp(84px, 30cqw, 132px) !important;
+  }
+
+  .designer-review-panel .review-score-ring-value {
+    font-size: clamp(1.25rem, 7cqw, 1.875rem) !important;
+  }
+
+  .designer-review-panel .review-score-ring-label {
+    font-size: clamp(0.5rem, 2.4cqw, 0.625rem) !important;
+  }
+
+  .designer-review-panel .review-panel-header {
+    padding: 0.5rem 0.625rem;
+  }
+
+  .designer-review-panel .review-panel-header > span {
+    font-size: 0.8125rem;
+  }
+
+  .designer-review-panel .review-panel-tabs {
+    margin: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-tabs button {
+    min-width: 0;
+    padding-inline: 0.25rem;
+    font-size: 0.6875rem;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    padding-inline: 0.625rem;
+  }
+
+  .designer-review-panel .tab-panel-content {
+    gap: 0.75rem;
+  }
+
+  .designer-review-panel .review-panel-scroll p,
+  .designer-review-panel .review-panel-scroll li {
+    font-size: clamp(0.6875rem, 3.25cqw, 0.8125rem);
+    line-height: 1.45;
+  }
+
+  /* Most review values use explicit Tailwind text utilities, so scale those
+     utilities as well instead of relying on inherited font size. */
+  .designer-review-panel .review-panel-scroll [class~="text-sm"],
+  .designer-review-panel .review-panel-scroll [class~="text-xs"],
+  .designer-review-panel .review-panel-scroll [class*="text-[13px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[12px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[11px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[10px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[9px]"] {
+    font-size: clamp(0.625rem, 3cqw, 0.75rem) !important;
+  }
+
+  .designer-review-panel .review-panel-scroll [class*="text-[21px]"],
+  .designer-review-panel .review-panel-scroll [class~="text-2xl"] {
+    font-size: clamp(1.125rem, 6cqw, 1.5rem) !important;
+  }
+}
+
+@container (max-width: 340px) {
+  .designer-review-panel .review-score-ring {
+    width: clamp(72px, 28cqw, 112px) !important;
+    height: clamp(72px, 28cqw, 112px) !important;
+  }
+
+  .designer-review-panel .review-score-ring-value {
+    font-size: clamp(1.125rem, 6cqw, 1.5rem) !important;
+  }
+
+  .designer-review-panel .review-panel-header {
+    padding: 0.375rem 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-header > span {
+    font-size: 0.75rem;
+  }
+
+  .designer-review-panel .review-panel-tabs {
+    margin: 0.375rem;
+  }
+
+  .designer-review-panel .review-panel-tabs button {
+    padding-inline: 0.125rem;
+    font-size: 0.625rem;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    padding-inline: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-scroll .rounded-lg,
+  .designer-review-panel .review-panel-scroll .rounded-xl {
+    border-radius: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-scroll [class~="text-sm"],
+  .designer-review-panel .review-panel-scroll [class~="text-xs"],
+  .designer-review-panel .review-panel-scroll [class*="text-[13px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[12px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[11px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[10px]"],
+  .designer-review-panel .review-panel-scroll [class*="text-[9px]"] {
+    font-size: clamp(0.5625rem, 2.8cqw, 0.6875rem) !important;
+  }
+
+  .designer-review-panel .review-panel-scroll [class*="text-[21px]"],
+  .designer-review-panel .review-panel-scroll [class~="text-2xl"] {
+    font-size: clamp(1rem, 5.5cqw, 1.25rem) !important;
+  }
+}
+
+/* The responsive width above is intentionally important so the pane stays
+   inside laptop viewports. The closed state must take precedence over it. */
+.designer-review-panel[aria-hidden="true"] {
+  width: 0 !important;
+  min-width: 0 !important;
+  border-left-width: 0;
+}
+
+@container (max-width: 300px) {
+  .designer-review-panel .review-panel-header {
+    padding: 0.375rem 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-tabs {
+    margin: 0.25rem;
+  }
+
+  .designer-review-panel .review-panel-tabs button {
+    min-height: 1.5rem;
+    padding-inline: 0.125rem;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    padding-inline: 0.375rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-scroll .p-3,
+  .designer-review-panel .review-panel-scroll .p-2\.5 {
+    padding: 0.375rem;
+  }
+
+  .designer-review-panel .review-panel-footer {
+    padding: 0.375rem;
+  }
+}
+
+.designer-failure-action,
+.designer-review-action {
+  flex-shrink: 0;
+  min-width: max-content;
+  white-space: nowrap;
+}
+
+.designer-failure-action .designer-action-label,
+.designer-review-action .designer-action-label {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.designer-canvas-toolbar > * {
+  flex-shrink: 0;
+}
+
+.designer-canvas-toolbar .designer-toolbar-button,
+.designer-canvas-toolbar .designer-toolbar-button svg,
+.designer-canvas-toolbar > .inline-flex button,
+.designer-canvas-toolbar > .inline-flex button svg {
+  flex-shrink: 0;
+}
+
+.designer-project-meta [data-slot="badge"],
+.designer-project-meta > div > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (min-width: 768px) and (max-width: 1440px) {
+  :root {
+    --sidebar-width: 216px;
+    --designer-library-width: 212px;
+  }
+
+  .designer-header {
+    gap: 0.25rem;
+    padding: 0.375rem 1rem 0.375rem 0.75rem;
+  }
+
+  /* Keep the panel resize handle useful on laptop screens. The flex row still
+     constrains the pane to the available space without a small fixed cap. */
+  .designer-review-panel {
+    width: min(var(--review-panel-width), 620px) !important;
+    max-width: 100% !important;
+  }
+
+  .designer-review-panel,
+  .designer-review-panel * {
+    box-sizing: border-box;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .designer-review-panel .review-panel-scroll li,
+  .designer-review-panel .review-panel-scroll li > span,
+  .designer-review-panel .review-panel-scroll li > div {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    padding-inline: 0.625rem;
+  }
+
+  .designer-project-meta {
+    flex-basis: 14rem;
+    min-width: 12rem;
+  }
+
+  .designer-project-title {
+    font-size: 0.8125rem;
+  }
+
+  .designer-project-badge {
+    height: 1.125rem;
+    padding-inline: 0.375rem;
+    font-size: 0.5625rem;
+  }
+
+  .designer-project-settings {
+    padding: 0.125rem;
+  }
+
+  .designer-project-settings svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .designer-view-actions,
+  .designer-export-actions {
+    gap: 0.375rem;
+  }
+
+  .designer-export-actions {
+    margin-right: 0.25rem;
+  }
+
+  .designer-review-action {
+    margin-right: 0.25rem;
+  }
+
+  .designer-icon-action {
+    gap: 0;
+    padding-inline: 0.5rem;
+  }
+
+  .designer-view-actions > button,
+  .designer-export-actions > button {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0.25rem;
+  }
+
+  .designer-view-actions > button svg,
+  .designer-export-actions > button svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+  }
+
+  .designer-view-actions > div {
+    min-width: 2.25rem;
+    font-size: 0.625rem;
+  }
+
+  .designer-action-label,
+  .designer-theme-label {
+    display: none;
+  }
+
+  .designer-failure-action .designer-action-label,
+  .designer-review-action .designer-action-label {
+    display: inline;
+  }
+
+  .designer-failure-action,
+  .designer-review-action {
+    flex-shrink: 0;
+    gap: clamp(0.25rem, 0.45vw, 0.5rem);
+    padding-inline: clamp(0.375rem, 0.65vw, 0.625rem);
+    white-space: nowrap;
+    font-size: clamp(0.625rem, 0.72vw, 0.8125rem);
+  }
+
+  .designer-failure-action svg,
+  .designer-review-action svg {
+    width: clamp(0.875rem, 1vw, 1rem);
+    height: clamp(0.875rem, 1vw, 1rem);
+    flex-shrink: 0;
+  }
+
+  .archguard-sidebar > div:first-child {
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .archguard-sidebar .sidebar-logo {
+    height: 2rem;
+  }
+
+  .archguard-sidebar .sidebar-brand-title {
+    font-size: 0.8125rem;
+  }
+
+  .archguard-sidebar .sidebar-brand-subtitle {
+    font-size: 0.625rem;
+  }
+
+  .archguard-sidebar .sidebar-nav {
+    gap: 0.125rem;
+    padding: 0.25rem 0.375rem;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link {
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .archguard-sidebar .sidebar-theme {
+    padding-inline: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+
+  .archguard-sidebar > .border-t {
+    padding: 0.5rem;
+  }
+
+  .archguard-sidebar-note {
+    padding: 0.5rem;
+  }
+
+  .archguard-sidebar-note p {
+    font-size: 0.625rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child > span {
+    font-size: 0.6875rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child button {
+    padding: 0.125rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child button svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+  }
+
+  .designer-component-library > div:last-child > div:nth-child(2) {
+    padding: 0.25rem 0.375rem;
+  }
+
+  .designer-component-library > div:last-child > div:nth-child(2) input {
+    height: 1.625rem;
+    padding-right: 0.25rem;
+    padding-left: 1.625rem;
+    font-size: 0.625rem;
+  }
+
+  .designer-component-library > div:last-child > div:nth-child(2) svg {
+    left: 0.5rem;
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .designer-component-library > div:last-child > div:last-child {
+    padding-inline: 0.375rem;
+  }
+
+  .designer-component-library .designer-library-boundary,
+  .designer-component-library .designer-library-service-card {
+    gap: 0.375rem;
+    padding: 0.25rem 0.375rem;
+    font-size: 0.6875rem;
+  }
+
+  .designer-component-library .designer-library-service-card > span:first-child {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .designer-component-library .designer-library-service-card > span:first-child > svg,
+  .designer-component-library .designer-library-service-card > span:first-child > img {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .designer-component-library > div:last-child > div:last-child > div {
+    padding-top: 0.5rem;
+  }
+
+  .designer-component-library > div:last-child > div:last-child > div > div:first-child {
+    margin-bottom: 0.25rem;
+    gap: 0.375rem;
+    font-size: 0.5625rem;
+  }
+
+  .designer-canvas-toolbar {
+    top: 0.5rem;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    scrollbar-width: none;
+  }
+
+  .designer-canvas-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .designer-canvas-toolbar .designer-toolbar-button {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .designer-canvas-toolbar .designer-toolbar-button svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+  }
+
+  .designer-canvas-toolbar > .inline-flex {
+    gap: 0.25rem;
+    padding: 0.125rem;
+  }
+
+  .designer-canvas-toolbar > .inline-flex button {
+    gap: 0.25rem;
+    padding: 0.25rem 0.375rem;
+    font-size: 0.5625rem;
+  }
+
+  .designer-canvas-toolbar > .inline-flex button svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1150px) {
+  :root {
+    --sidebar-width: 200px;
+    --designer-library-width: 180px;
+  }
+
+  .archguard-sidebar > div:first-child {
+    gap: 0.375rem;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .archguard-sidebar .sidebar-logo {
+    height: 1.75rem;
+  }
+
+  .archguard-sidebar .sidebar-brand-title {
+    font-size: 0.75rem;
+  }
+
+  .archguard-sidebar .sidebar-brand-subtitle {
+    font-size: 0.5625rem;
+  }
+
+  .archguard-sidebar .sidebar-nav {
+    gap: 0;
+    padding: 0.125rem 0.25rem;
+    overflow: hidden;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link {
+    gap: 0.375rem;
+    padding: 0.25rem 0.375rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .archguard-sidebar .sidebar-theme {
+    padding-inline: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .archguard-sidebar > .border-t {
+    padding: 0.375rem;
+  }
+
+  .archguard-sidebar-note {
+    padding: 0.375rem;
+  }
+
+  .archguard-sidebar-note p {
+    font-size: 0.5625rem;
+    line-height: 1.125rem;
+  }
+
+  .designer-header {
+    padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  }
+
+  .designer-failure-action,
+  .designer-review-action {
+    gap: 0.25rem;
+    padding-inline: 0.375rem;
+    font-size: 0.625rem;
+  }
+
+  .designer-failure-action svg,
+  .designer-review-action svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .designer-project-meta {
+    flex-basis: 14rem;
+    min-width: 12rem;
+  }
+
+  /* Compact the review panel with the rest of the designer at 14-inch
+     laptop widths, while keeping every tab and review section available. */
+  .designer-review-panel .review-panel-header {
+    padding: 0.5rem 0.625rem;
+  }
+
+  .designer-review-panel {
+    width: min(var(--review-panel-width), 620px) !important;
+    max-width: 100% !important;
+  }
+
+  .designer-review-panel > div:not([role="separator"]) {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .designer-review-panel,
+  .designer-review-panel * {
+    box-sizing: border-box;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .designer-review-panel .review-panel-scroll p,
+  .designer-review-panel .review-panel-scroll li,
+  .designer-review-panel .review-panel-scroll span,
+  .designer-review-panel .review-panel-scroll div {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .designer-review-panel .review-panel-scroll li,
+  .designer-review-panel .review-panel-scroll li > span,
+  .designer-review-panel .review-panel-scroll li > div {
+    min-width: 0;
+  }
+
+  .designer-review-panel .review-panel-tabs {
+    min-width: 0;
+    max-width: calc(100% - 0.75rem);
+    overflow: hidden;
+  }
+
+  .designer-review-panel .review-panel-tabs button {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .designer-review-panel .review-panel-header button {
+    padding: 0.1875rem;
+  }
+
+  .designer-review-panel .review-panel-header button svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+  }
+
+  .designer-review-panel .review-panel-tabs {
+    margin: 0.375rem;
+  }
+
+  .designer-review-panel .review-panel-tabs button {
+    min-height: 1.75rem;
+    padding-inline: 0.25rem;
+    font-size: 0.625rem;
+  }
+
+  .designer-review-panel .review-panel-scroll {
+    padding-inline: 0.5rem;
+    padding-bottom: 0.625rem;
+  }
+
+  .designer-review-panel .tab-panel-content {
+    gap: 0.625rem;
+  }
+
+  .designer-review-panel .review-panel-scroll .rounded-lg,
+  .designer-review-panel .review-panel-scroll .rounded-xl {
+    border-radius: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-footer {
+    padding: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-footer button {
+    height: 1.75rem;
+  }
+
+  .designer-review-panel .review-panel-scroll .p-3 {
+    padding: 0.5rem;
+  }
+
+  .designer-review-panel .review-panel-scroll .p-2\.5 {
+    padding: 0.4375rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child {
+    min-height: 2rem;
+    padding: 0.25rem 0.375rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child > span {
+    font-size: 0.625rem;
+  }
+
+  .designer-component-library > div:last-child > div:first-child button svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .designer-component-library > div:last-child > div:nth-child(2) {
+    padding: 0.25rem;
+  }
+
+  .designer-component-library > div:last-child > div:nth-child(2) input {
+    height: 1.5rem;
+    padding-left: 1.5rem;
+    font-size: 0.5625rem;
+  }
+
+  .designer-component-library > div:last-child > div:nth-child(2) svg {
+    left: 0.4375rem;
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  .designer-project-title {
+    font-size: 0.75rem;
+  }
+
+  .designer-project-badge {
+    height: 1rem;
+    padding-inline: 0.25rem;
+    font-size: 0.5rem;
+  }
+
+  .designer-project-settings svg {
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  .designer-canvas-toolbar {
+    top: 0.375rem;
+    padding: 0.125rem;
+    gap: 0.25rem;
+  }
+
+  .designer-canvas-toolbar .designer-toolbar-button {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .designer-canvas-toolbar .designer-toolbar-button svg {
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  .designer-canvas-toolbar > .h-5 {
+    height: 1rem;
+  }
+
+  .designer-canvas-toolbar > .inline-flex button {
+    gap: 0.25rem;
+    padding-inline: 0.375rem;
+    font-size: 0.5rem;
+  }
+
+  .designer-view-actions {
+    margin-right: 0.375rem;
+    gap: 0.375rem;
+  }
+
+  .designer-export-actions {
+    gap: 0.375rem;
+    margin-right: 0.375rem;
+  }
+
+  .designer-review-action {
+    margin-right: 0.25rem;
+  }
+
+  .designer-view-actions > button,
+  .designer-export-actions > button {
+    width: 1.375rem;
+    height: 1.375rem;
+    padding: 0.1875rem;
+  }
+
+  .designer-view-actions > button svg,
+  .designer-export-actions > button svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .designer-view-actions > div {
+    min-width: 2rem;
+    font-size: 0.5625rem;
+  }
+}
+
+/* Keep ordinary canvas content in the base stacking layer. The problem-panel
+   exception below is deliberately at the maximum foreground layer. */
+.react-flow__node:not(:has(.archguard-problem-panel)) {
+  z-index: 1 !important;
+}
+
+.react-flow__edges {
+  z-index: 0 !important;
+}
+
+.react-flow__edgelabel-renderer {
+  z-index: 1 !important;
+}
+
+/* Keep an opened node problem popover above every React Flow layer, including
+   boundary nodes that receive a higher z-index during nesting calculations. */
+.react-flow__node:has(.archguard-problem-panel) {
+  z-index: 2147483647 !important;
+}
+
+.archguard-problem-panel {
+  background-color: var(--popover);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--surface-2);
+    border-radius: 999px;
+  }
+}
+
+@utility panel-shadow {
+  box-shadow: var(--shadow-panel);
+}
+
+@utility hero-glow {
+  background-image: var(--gradient-hero);
+}
+
+/* Landing page: lightweight, transform/opacity-only motion keeps the hero
+   lively without turning the home screen into a canvas animation. */
+.home-ambient {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 900px;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 55% at 15% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 72%),
+    radial-gradient(55% 45% at 90% 8%, color-mix(in oklab, var(--info) 16%, transparent), transparent 70%);
+}
+
+.home-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image: linear-gradient(color-mix(in oklab, var(--primary) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--primary) 10%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+.home-orb {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+  filter: blur(1px);
+  opacity: 0.28;
+  will-change: transform;
+}
+
+.home-orb-one {
+  top: 112px;
+  left: 44%;
+  width: 190px;
+  height: 190px;
+  background: color-mix(in oklab, var(--primary) 24%, transparent);
+  animation: home-float-one 16s ease-in-out infinite;
+}
+
+.home-orb-two {
+  top: 410px;
+  right: 9%;
+  width: 120px;
+  height: 120px;
+  background: color-mix(in oklab, var(--info) 22%, transparent);
+  animation: home-float-two 19s ease-in-out infinite;
+}
+
+.home-orb-three {
+  top: 530px;
+  left: 9%;
+  width: 84px;
+  height: 84px;
+  background: color-mix(in oklab, var(--success) 16%, transparent);
+  animation: home-float-two 22s ease-in-out -5s infinite reverse;
+}
+
+.home-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--success);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--success) 14%, transparent);
+}
+
+.home-header {
+  margin-top: 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--card) 72%, transparent);
+  box-shadow: 0 18px 45px -34px oklch(0.2 0.04 258 / 0.7);
+  backdrop-filter: blur(18px);
+}
+
+.home-header nav > button,
+.home-header nav > a,
+.home-header nav > div > button {
+  border-radius: 0.625rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+.home-hero {
+  position: relative;
+}
+
+.home-hero > div:first-child {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hero > div:first-child::before {
+  position: absolute;
+  top: -2rem;
+  left: -2rem;
+  z-index: -1;
+  width: 18rem;
+  height: 18rem;
+  border-radius: 999px;
+  content: "";
+  background: radial-gradient(circle, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.home-proof-strip {
+  position: relative;
+}
+
+.home-proof-item {
+  box-shadow: 0 16px 34px -30px oklch(0.2 0.04 258 / 0.7);
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.home-proof-item:hover {
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  background: color-mix(in oklab, var(--card) 78%, var(--primary));
+  transform: translateY(-2px);
+}
+
+.home-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-reveal-delay-1 { transition-delay: 80ms; }
+.home-reveal-delay-2 { transition-delay: 150ms; }
+.home-reveal-delay-3 { transition-delay: 220ms; }
+.home-reveal-delay-4 { transition-delay: 290ms; }
+.home-reveal-delay-5 { transition-delay: 360ms; }
+
+.home-primary-button {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 14px 28px -16px color-mix(in oklab, var(--primary) 80%, transparent);
+}
+
+.home-primary-button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-110%);
+  background: linear-gradient(110deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transition: transform 600ms ease;
+}
+
+.home-primary-button:hover::after { transform: translateX(110%); }
+.home-secondary-button:hover { transform: translateY(-2px); }
+
+.home-stat,
+.home-feature-card,
+.home-flow-card,
+.home-cta {
+  box-shadow: 0 22px 50px -34px oklch(0.2 0.04 258 / 0.62);
+}
+
+.home-feature-card {
+  min-height: 190px;
+  border-color: color-mix(in oklab, var(--border) 78%, var(--primary));
+}
+
+.home-flow-visual {
+  animation: none;
+}
+
+.home-flow-card {
+  box-shadow: 0 30px 80px -42px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+.home-trace-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in oklab, var(--success) 30%, transparent);
+  border-radius: 999px;
+  padding: 4px 7px;
+  color: var(--success);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.home-trace-status .home-live-dot {
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 12%, transparent);
+  animation: home-trace-blink 1.8s ease-in-out infinite;
+}
+
+.home-flow-rail {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 19px;
+  width: 1px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--primary) 24%, transparent);
+}
+
+.home-flow-rail::after {
+  position: absolute;
+  top: -16px;
+  left: -1px;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  content: "";
+  background: var(--primary);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--primary) 80%, transparent);
+  animation: home-signal-travel 3.2s linear infinite;
+}
+
+.home-flow-step:hover { box-shadow: 0 10px 24px -18px color-mix(in oklab, var(--primary) 80%, transparent); }
+
+.home-flow-item {
+  position: relative;
+}
+
+.home-incoming-services {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-flow-incoming {
+  position: absolute;
+  top: 50%;
+  right: -10rem;
+  z-index: 0;
+  display: inline-flex;
+  width: 8.5rem;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  background: color-mix(in oklab, var(--card) 92%, white);
+  color: rgb(15 23 42);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px -10px rgb(255 255 255 / 0.55);
+  opacity: 0;
+  transform: translate(0.5rem, -50%) scale(0.94);
+  animation: home-service-insert 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.dark .home-flow-incoming {
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+  background: color-mix(in oklab, var(--card) 94%, var(--primary));
+  color: var(--foreground);
+  box-shadow: 0 8px 20px -12px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+
+.home-flow-step {
+  overflow: hidden;
+}
+
+.home-flow-step::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid color-mix(in oklab, var(--primary) 70%, white);
+  border-radius: inherit;
+  content: "";
+  opacity: 0;
+  transform: scale(0.97);
+  animation: home-flow-row-wave 7s ease-out infinite;
+  animation-delay: var(--flow-delay, 0s);
+  pointer-events: none;
+}
+
+.home-flow-step::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -35%;
+  width: 24%;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.38), transparent);
+  filter: blur(1px);
+  opacity: 0;
+  animation: home-flow-highlight 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes home-service-insert {
+  0%, 12% { opacity: 0; transform: translate(0.5rem, -50%); }
+  24% { opacity: 1; transform: translate(0, -50%); }
+  58% { opacity: 1; transform: translate(-10rem, -50%); }
+  60%, 100% { opacity: 0; transform: translate(-10.25rem, -50%); }
+}
+
+@keyframes home-flow-highlight {
+  0%, 18% { opacity: 0; transform: translateX(0); }
+  28% { opacity: 0.45; }
+  58%, 100% { opacity: 0; transform: translateX(560%); }
+}
+
+@keyframes home-flow-row-wave {
+  0%, 12% { opacity: 0; transform: scale(0.97); box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 0%, transparent); }
+  20% { opacity: 1; transform: scale(1.015); box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent); }
+  34% { opacity: 0.45; transform: scale(1); box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 7%, transparent); }
+  46%, 100% { opacity: 0; transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+}
+
+.home-flow-step.archflow-pulse {
+  animation: home-flow-pulse 4.8s ease-in-out infinite;
+}
+
+@keyframes home-flow-pulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-flow-incoming,
+  .home-flow-step::before,
+  .home-flow-step::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes home-signal-travel {
+  to { transform: translateY(260px); }
+}
+
+@keyframes home-trace-blink {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@keyframes home-float-one {
+  0%, 100% { transform: translate3d(-10px, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, 24px, 0) scale(1.08); }
+}
+
+@keyframes home-float-two {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-18px, 18px, 0); }
+}
+
+@keyframes home-float-card {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+
+@media (min-width: 768px) and (max-width: 950px) {
+  .designer-review-panel {
+    width: min(var(--review-panel-width), 620px) !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-ambient { height: 780px; }
+  .home-grid { background-size: 44px 44px; }
+  .home-orb-one { left: 60%; width: 130px; height: 130px; }
+  .home-orb-two { right: -25px; }
+  .home-orb-three { left: -20px; }
+  .home-feature-card { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page *,
+  .home-page *::before,
+  .home-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+  .home-reveal { opacity: 1; transform: none; }
+}
+
+/* React Flow theming */
+.react-flow__attribution {
+  display: none;
+}
+.react-flow__edge-path {
+  stroke-width: 1.5;
+}
+.react-flow__handle.react-flow__handle {
+  width: 3px !important;
+  height: 1px !important;
+  border-radius: 50% !important;
+  opacity: 0 !important;
+}
+.react-flow__handle.connection-handle--visible {
+  opacity: 0.6 !important;
+}
+.react-flow__handle.connection-handle--corner {
+  opacity: 0 !important;
+}
+.react-flow__handle.connection-handle--corner-top-left {
+  transform: translate(-50%, -50%) !important;
+}
+.react-flow__handle.connection-handle--corner-top-right {
+  transform: translate(50%, -50%) !important;
+}
+.react-flow__handle.connection-handle--corner-bottom-left {
+  transform: translate(-50%, 50%) !important;
+}
+.react-flow__handle.connection-handle--corner-bottom-right {
+  transform: translate(50%, 50%) !important;
+}
+.react-flow__handle-left {
+  transform: translate(-50%, -50%) !important;
+}
+.react-flow__handle-right {
+  transform: translate(50%, -50%) !important;
+}
+.react-flow__edge-text {
+  font-size: 9px;
+  font-weight: 500;
+}
+.react-flow__edge-textbg {
+  opacity: 0.92;
+}
+.archflow-dash {
+  stroke-dasharray: 6 6;
+  animation: archflow-dash-move 0.9s linear infinite;
+}
+@keyframes archflow-dash-move {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.archflow-pulse {
+  animation: archflow-pulse 1.6s ease-in-out infinite;
+}
+@keyframes archflow-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* React Flow controls — readable in both themes */
+.react-flow__controls {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-panel);
+}
+.react-flow__controls-button {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  width: 30px;
+  height: 30px;
+}
+.react-flow__controls-button:hover {
+  background: var(--accent);
+  color: var(--primary);
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  color: var(--foreground);
+  width: 14px;
+  height: 14px;
+}
+
+.react-flow__controls-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* Force certain auth modal texts to black in dark mode as requested */
+.dark .force-dark-black {
+  color: #000 !important;
+}
+/* make placeholder text black in dark mode for inputs marked force-dark-black */
+.dark input.force-dark-black::placeholder,
+.dark textarea.force-dark-black::placeholder {
+  color: #000 !important;
+  opacity: 0.85;
+}
+
+/* Dark-blue link style for auth modal action */
+.dark-blue-link {
+  color: oklch(0.28 0.15 245); /* accessible dark-blue in oklch */
+}
+.dark .dark-blue-link {
+  color: oklch(0.28 0.15 245);
+}
+
+/* Footer white text in dark mode */
+.dark .dark-footer {
+  color: #fff !important;
+}
+.dark .dark-footer a {
+  color: #fff !important;
+}
+/* Ensure all footer child elements render white in dark mode (stronger specificity) */
+.dark .dark-footer,
+.dark .dark-footer * {
+  color: #fff !important;
+}
+.dark .dark-footer a,
+.dark .dark-footer a:visited,
+.dark .dark-footer a:hover,
+.dark .dark-footer a:active {
+  color: #fff !important;
+}
+
+/* Compact the primary navigation on smaller laptop displays while keeping
+   the full sidebar treatment for larger desktop screens. */
+@media (min-width: 1151px) and (max-width: 1440px) {
+  :root {
+    --sidebar-width: 216px;
+  }
+
+  .archguard-sidebar > div:first-child {
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem;
+  }
+
+  .archguard-sidebar .sidebar-logo {
+    height: 2rem;
+  }
+
+  .archguard-sidebar .sidebar-brand-title {
+    font-size: 0.8125rem;
+  }
+
+  .archguard-sidebar .sidebar-brand-subtitle {
+    font-size: 0.625rem;
+  }
+
+  .archguard-sidebar .sidebar-nav {
+    gap: 0.125rem;
+    padding: 0.25rem 0.375rem;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link {
+    gap: 0.5rem;
+    padding: 0.3125rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
+/* Compact the Review History dashboard on smaller laptop displays. */
+@media (min-width: 1151px) and (max-width: 1440px) {
+  main:has(> div > .max-w-5xl.space-y-5) > div {
+    padding: 1rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 {
+    gap: 0.75rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > section:first-child {
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > section:first-child h2 {
+    margin-top: 0.5rem;
+    font-size: 1.375rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > div.grid > div {
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > div.grid > div > div:nth-child(2) {
+    margin-top: 0.375rem;
+    font-size: 1.375rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > section:nth-child(3) > div:first-child {
+    padding: 0.75rem 1rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > section:nth-child(3) > div:last-child {
+    padding: 0.75rem 1rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > section:nth-child(3) .relative.flex.gap-4.pb-5 {
+    gap: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  main:has(> div > .max-w-5xl.space-y-5) .max-w-5xl.space-y-5 > section:nth-child(3) .relative.flex.gap-4.pb-5 > div:last-child {
+    padding: 0.625rem;
+    border-radius: 0.75rem;
+  }
+
+  main:has(> header + .templates-page) .templates-page {
+    padding: 1rem;
+  }
+
+  main:has(> header + .templates-page) .templates-page > .mx-auto {
+    max-width: 52rem;
+    gap: 0.5rem;
+  }
+
+  main:has(> header + .templates-page) .templates-page > .mx-auto > div {
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  main:has(> header + .templates-page) .templates-page > .mx-auto > div > div:first-child {
+    font-size: 0.75rem;
+  }
+
+  main:has(> header + .templates-page) .templates-page > .mx-auto > div > div:last-child {
+    font-size: 0.6875rem;
+  }
+
+  main:has(> header + .reports-page) .reports-page {
+    padding: 1rem;
+  }
+
+  main:has(> header + .reports-page) .reports-page > .mx-auto {
+    max-width: 52rem;
+    gap: 0.5rem;
+  }
+
+  main:has(> header + .reports-page) .reports-page > .mx-auto > div {
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  main:has(> header + .reports-page) .reports-page > .mx-auto > div > div:first-child {
+    font-size: 0.75rem;
+  }
+
+  main:has(> header + .reports-page) .reports-page > .mx-auto > div > div:last-child {
+    font-size: 0.6875rem;
+  }
+
+  main:has(> header + .team-page) .team-page {
+    padding: 1rem;
+  }
+
+  main:has(> header + .team-page) .team-page > .mx-auto {
+    max-width: 52rem;
+    gap: 0.5rem;
+  }
+
+  main:has(> header + .team-page) .team-page > .mx-auto > div {
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  main:has(> header + .team-page) .team-page > .mx-auto > div > div:first-child {
+    font-size: 0.75rem;
+  }
+
+  main:has(> header + .team-page) .team-page > .mx-auto > div > div:last-child {
+    font-size: 0.6875rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page {
+    padding: 1rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page > .mx-auto {
+    gap: 0.75rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page > .mx-auto > section,
+  main:has(> header + .settings-page) .settings-page > .mx-auto > div.grid > section {
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page > .mx-auto > div.flex h1 {
+    font-size: 1rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page .mt-5 {
+    margin-top: 0.75rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page .size-9 {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  main:has(> header + .settings-page) .settings-page .rounded-xl.border.px-3.py-3 {
+    padding: 0.5rem 0.625rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) > div {
+    padding: 1rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 {
+    gap: 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > section:first-child {
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > section:first-child h2 {
+    margin-top: 0.5rem;
+    font-size: 1.375rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > div.grid > article {
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > div.grid > article .mt-6 {
+    margin-top: 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > div.grid > article .mt-4 {
+    margin-top: 0.625rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 {
+    gap: 0.5rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > section:first-child {
+    padding: 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > section:first-child h2 {
+    font-size: 1.25rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > section:first-child p {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > section:first-child > div > div:last-child {
+    gap: 0.375rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > div.grid > article {
+    padding: 0.625rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > div.grid > article .mt-6,
+  main:has(> div > .max-w-6xl.space-y-5) .max-w-6xl.space-y-5 > div.grid > article .mt-4 {
+    margin-top: 0.5rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) > div {
+    padding: 1rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 {
+    gap: 0.5rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > section:first-child {
+    padding: 0.75rem;
+    border-radius: 1rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > section:first-child h2 {
+    margin-top: 0.375rem;
+    font-size: 1.25rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > section:first-child p {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > div.grid:first-of-type > section {
+    padding: 0.625rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > div.grid:first-of-type > section .text-2xl {
+    font-size: 1.25rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > section:nth-child(3) > div:first-child {
+    padding: 0.625rem 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > section:nth-child(3) > div:last-child > div {
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > div.grid:last-child > section {
+    padding: 0.75rem;
+  }
+
+  main:has(> div > .max-w-6xl.space-y-3) .max-w-6xl.space-y-3 > div.grid:last-child > section .mt-5 {
+    margin-top: 0.75rem;
+  }
+
+  .auth-dialog {
+    max-width: 21rem;
+    max-height: calc(100dvh - 1rem);
+    padding: 1rem;
+    border-radius: 1rem;
+    overflow-y: auto;
+  }
+
+  .auth-dialog img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .auth-dialog-header > div:first-child {
+    margin-bottom: 0.375rem;
+  }
+
+  .auth-dialog-header > div:first-child span {
+    font-size: 0.75rem;
+  }
+
+  .auth-dialog h2 {
+    font-size: 0.9375rem;
+  }
+
+  .auth-dialog-header p {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+
+  .auth-dialog form {
+    margin-top: 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .auth-dialog form > label {
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  .auth-dialog form > label input {
+    font-size: 0.75rem;
+  }
+
+  .auth-dialog form > button,
+  .auth-dialog form > div button {
+    height: 1.875rem;
+    font-size: 0.6875rem;
+  }
+
+  .auth-dialog form > div:last-child {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+  }
+}
+
+/* Knowledge Hub category layout. */
+.knowledge-hub-page {
+  min-width: 0;
+}
+
+/* Keep the Knowledge Hub comfortable on smaller laptop viewports where the
+   persistent app sidebar leaves less room for the reading area. */
+@media (min-width: 768px) and (max-width: 1440px) {
+  .knowledge-hub-page > header {
+    padding: 0.75rem 1rem;
+  }
+
+  .knowledge-hub-page aside {
+    width: 12rem;
+    padding: 0.75rem;
+  }
+
+  .knowledge-hub-page aside > div:first-child {
+    margin-bottom: 0.5rem;
+    padding-inline: 0.25rem;
+    font-size: 0.5625rem;
+  }
+
+  .knowledge-hub-page aside nav button {
+    min-height: 1.75rem;
+    padding: 0.375rem 0.5rem;
+    font-size: 0.6875rem;
+    line-height: 1.1;
+  }
+
+  .knowledge-hub-page aside nav button > span:last-child {
+    margin-left: 0.375rem;
+    padding: 0.125rem 0.3125rem;
+    font-size: 0.5625rem;
+  }
+
+  .knowledge-hub-page main {
+    padding: 1rem;
+  }
+
+  .knowledge-hub-page main [class~="p-5"] {
+    padding: 1rem;
+  }
+
+  .knowledge-category .knowledge-path-hero {
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+  }
+
+  .knowledge-category .knowledge-guide {
+    gap: 0.5rem;
+  }
+
+  .knowledge-category .knowledge-guide > div,
+  .knowledge-category .knowledge-featured-card {
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+  }
+
+  .knowledge-category .knowledge-article-grid {
+    gap: 0.5rem;
+  }
+
+  .knowledge-category .knowledge-article-grid > button {
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  .knowledge-category .knowledge-contents {
+    max-height: 7rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .knowledge-hub-page aside {
+    width: 11rem;
+    padding: 0.5rem;
+  }
+
+  .knowledge-hub-page aside nav button {
+    min-height: 1.625rem;
+    padding: 0.3125rem 0.375rem;
+    font-size: 0.625rem;
+  }
+
+  .knowledge-category .knowledge-path-hero {
+    padding: 0.625rem;
+  }
+
+  .knowledge-category .knowledge-guide > div,
+  .knowledge-category .knowledge-featured-card,
+  .knowledge-category .knowledge-article-grid > button {
+    padding: 0.625rem;
+  }
+}
+
+/* Give the definition and concept panels a quieter, elevated reading surface. */
+div[class*="lg:grid-cols-[0.85fr_1.15fr]"] > div {
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px -20px oklch(0 0 0 / 0.55);
+}
+
+div[class*="lg:grid-cols-[0.85fr_1.15fr]"] > div:first-child {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 9%, var(--card)), var(--card));
+}
+
+/* Keep the dashboard information-dense without changing shared card spacing. */
+[class~="max-w-6xl"][class~="space-y-3"] [class~="p-5"] {
+  padding: 1rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-3"] [class~="p-6"] {
+  padding: 1rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-3"] [class~="px-5"] {
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-3"] [class~="py-4"] {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-3"] [class~="mt-5"] {
+  margin-top: 0.75rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-3"] [class~="gap-4"] {
+  gap: 0.75rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-3"] [class~="text-3xl"] {
+  font-size: 1.5rem !important;
+  line-height: 2rem !important;
+}
+
+/* Compact portfolio, history, and settings pages while keeping their layouts intact. */
+[class~="max-w-6xl"][class~="space-y-5"] [class~="p-5"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="p-5"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="p-6"] {
+  padding: 1rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="sm:p-7"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="sm:p-7"] {
+  padding: 1.25rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="px-5"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="px-5"] {
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="py-4"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="py-4"] {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="mt-6"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="mt-6"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="mt-5"] {
+  margin-top: 0.75rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="gap-5"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="gap-5"] {
+  gap: 0.75rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="text-3xl"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="text-3xl"] {
+  font-size: 1.5rem !important;
+  line-height: 2rem !important;
+}
+[class~="max-w-6xl"][class~="space-y-5"] [class~="p-7"],
+[class~="max-w-5xl"][class~="space-y-5"] [class~="p-7"] {
+  padding: 1.25rem !important;
+}
+
+@keyframes score-bar-fill {
+  from { transform: scaleX(0); transform-origin: left; }
+  to { transform: scaleX(1); transform-origin: left; }
+}
+
+.score-bar-fill { animation: score-bar-fill 650ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .score-bar-fill { animation: none; }
+}
+
+@keyframes failure-simulator-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes failure-simulator-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); }
+}
+
+.failure-simulator-backdrop { animation: failure-simulator-in 180ms ease-out both; }
+.failure-simulator-dialog { animation: failure-simulator-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.failure-simulator-backdrop-closing { animation: failure-simulator-out 180ms ease-in both; }
+.failure-simulator-dialog-closing { animation: failure-simulator-out 180ms ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .failure-simulator-backdrop,
+  .failure-simulator-dialog,
+  .failure-simulator-backdrop-closing,
+  .failure-simulator-dialog-closing { animation: none; }
+}
+
+@keyframes review-tab-enter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.tab-panel-content[data-state="active"] {
+  animation: review-tab-enter 190ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel-content[data-state="active"] { animation: none; }
+}
+
+/* Keep the AI review summary legible after the rest of the panel scales down. */
+@container (max-width: 420px) {
+  .designer-review-panel .ai-summary-card > div:first-child {
+    font-size: 0.8125rem !important;
+  }
+
+  .designer-review-panel .ai-summary-description {
+    font-size: 0.825rem !important;
+  }
+
+  .designer-review-panel .ai-summary-label {
+    font-size: 0.625rem !important;
+  }
+
+  .designer-review-panel .ai-summary-value {
+    font-size: 0.8125rem !important;
+  }
+}
+
+@container (max-width: 340px) {
+  .designer-review-panel .ai-summary-card > div:first-child {
+    font-size: 0.75rem !important;
+  }
+
+  .designer-review-panel .ai-summary-description {
+    font-size: 0.7625rem !important;
+  }
+
+  .designer-review-panel .ai-summary-label {
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-review-panel .ai-summary-value {
+    font-size: 0.75rem !important;
+  }
+}
+
+.designer-review-panel .review-strengths-title {
+  font-size: 0.75rem !important;
+}
+
+.designer-review-panel .review-strength-item {
+  font-size: 0.875rem !important;
+}
+
+@container (max-width: 420px) {
+  .designer-review-panel .review-strengths-title {
+    font-size: 0.75rem !important;
+  }
+
+  .designer-review-panel .review-strength-item {
+    font-size: 0.8125rem !important;
+  }
+}
+
+@container (max-width: 340px) {
+  .designer-review-panel .review-strengths-title {
+    font-size: 0.6875rem !important;
+  }
+
+  .designer-review-panel .review-strength-item {
+    font-size: 0.75rem !important;
+  }
+}
+
+@media (min-width: 1441px) {
+  .designer-review-panel .review-strengths-title {
+    font-size: 0.8125rem !important;
+  }
+}
+
+@container (max-width: 420px) {
+  .designer-review-panel .review-group-title {
+    font-size: 0.6875rem !important;
+  }
+
+  .designer-review-panel .review-panel-scroll .review-strength-item,
+  .designer-review-panel .review-panel-scroll li {
+    font-size: 0.75rem !important;
+    line-height: 1.35;
+  }
+}
+
+@container (max-width: 340px) {
+  .designer-review-panel .review-group-title {
+    font-size: 0.625rem !important;
+  }
+
+  .designer-review-panel .review-panel-scroll .review-strength-item,
+  .designer-review-panel .review-panel-scroll li {
+    font-size: 0.6875rem !important;
+    line-height: 1.3;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .designer-review-panel .review-group-title {
+    font-size: 0.5625rem !important;
+  }
+
+  .designer-review-panel .review-panel-scroll .review-strength-item,
+  .designer-review-panel .review-panel-scroll li {
+    font-size: 0.625rem !important;
+    line-height: 1.25;
+  }
+}

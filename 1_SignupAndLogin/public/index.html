@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+```
+<title>Login | E-Commerce</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        min-height: 100vh;
+        background: #f4f6f8;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .login-container {
+        width: 100%;
+        max-width: 400px;
+        background: white;
+        padding: 40px 30px;
+        border-radius: 12px;
+
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 28px;
+        color: #24292e;
+        margin-bottom: 30px;
+    }
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    input {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 15px;
+        outline: none;
+    }
+
+    input:focus {
+        border-color: #24292e;
+    }
+
+    button {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 6px;
+        background-color: #24292e;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background-color: #000;
+    }
+
+    .signup {
+        text-align: center;
+        margin-top: 20px;
+        color: #555;
+    }
+
+    .signup a {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .signup a:hover {
+        text-decoration: underline;
+    }
+
+    .divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 25px 0;
+        color: #888;
+    }
+
+    .divider::before,
+    .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #ddd;
+    }
+
+    .google-login {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        text-align: center;
+
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+
+        color: #333;
+        text-decoration: none;
+        font-weight: 500;
+
+        transition: 0.3s;
+    }
+
+    .google-login:hover {
+        background-color: #f3f4f6;
+    }
+
+    @media (max-width: 480px) {
+        .login-container {
+            margin: 20px;
+            padding: 30px 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+        }
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+```
+<div class="login-container">
+
+    <h1>Welcome Back 👋</h1>
+
+    <form action="/login" method="POST">
+
+        <input 
+            type="text" 
+            name="username" 
+            id="username" 
+            placeholder="Enter Username"
+            required
+        >
+
+        <input 
+            type="password" 
+            name="password" 
+            id="password" 
+            placeholder="Enter Password"
+            required
+        >
+
+        <button type="submit">Login</button>
+
+    </form>
+
+    <div class="signup">
+        Create new account?
+        <a href="/signup">Signup First!</a>
+    </div>
+
+    <div class="divider">
+        OR
+    </div>
+
+    <a href="/auth/google" class="google-login">
+        Login with Google
+    </a>
+
+</div>
+```
+
+</body>
+
+</html>

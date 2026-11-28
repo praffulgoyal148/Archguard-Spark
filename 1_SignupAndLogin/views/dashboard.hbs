@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+```
+<title>Dashboard</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+    }
+
+    /* Navbar */
+    .navbar {
+        width: 100%;
+        height: 70px;
+        background-color: #24292e;
+        color: white;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        padding: 0 40px;
+    }
+
+    .logo {
+        font-size: 22px;
+        font-weight: bold;
+    }
+
+    .profile-section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .profile-image {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid white;
+    }
+
+    .username {
+        font-size: 16px;
+        font-weight: 500;
+    }
+
+    .logout-btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 5px;
+        background-color: #e63946;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    .logout-btn:hover {
+        background-color: #c1121f;
+    }
+
+    /* Dashboard */
+    .dashboard {
+        padding: 40px;
+    }
+
+    .dashboard h1 {
+        margin-bottom: 15px;
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+```
+<!-- Navbar -->
+<nav class="navbar">
+
+    <div class="logo">
+        Dashboard
+    </div>
+
+    <div class="profile-section">
+
+        <img 
+            src="{{profileImage}}"
+            alt="Profile Image"
+            class="profile-image"
+        >
+
+        <span class="username">
+            {{username}}
+        </span>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-btn">
+                Logout
+            </button>
+        </form>
+
+    </div>
+
+</nav>
+
+<!-- Main Content -->
+<main class="dashboard">
+    <h1>Welcome to the Dashboard, {{username}} 👋</h1>
+    <p>You have successfully logged in.</p>
+</main>
+```
+
+</body>
+
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+```
+<title>Signup | E-Commerce</title>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        min-height: 100vh;
+        background: #f4f6f8;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .signup-container {
+        width: 100%;
+        max-width: 400px;
+        background: white;
+        padding: 40px 30px;
+        border-radius: 12px;
+
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 28px;
+        color: #24292e;
+        margin-bottom: 30px;
+    }
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    input {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 15px;
+        outline: none;
+    }
+
+    input:focus {
+        border-color: #24292e;
+    }
+
+    button {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 6px;
+
+        background-color: #24292e;
+        color: white;
+
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background-color: #000;
+    }
+
+    .login-link {
+        text-align: center;
+        margin-top: 25px;
+        color: #555;
+    }
+
+    .login-link a {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .login-link a:hover {
+        text-decoration: underline;
+    }
+
+    @media (max-width: 480px) {
+        .signup-container {
+            margin: 20px;
+            padding: 30px 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+        }
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+```
+<div class="signup-container">
+
+    <h1>Create Account 🚀</h1>
+
+    <form id="form" action="/signup" method="POST">
+
+        <input 
+            type="text" 
+            name="username" 
+            id="username" 
+            placeholder="Enter Username"
+            required
+        >
+
+        <input 
+            type="password" 
+            name="password" 
+            id="password" 
+            placeholder="Enter Password"
+            required
+        >
+
+        <button type="submit" id="btn">
+            Signup
+        </button>
+
+    </form>
+
+    <div class="login-link">
+        Already have an account?
+        <a href="/">Login Now!</a>
+    </div>
+
+</div>
+
+<script>
+    const form = document.querySelector('#form');
+
+    form.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+
+        const username = document.querySelector('#username').value;
+        const password = document.querySelector('#password').value;
+
+        axios.post('/auth/signup', {
+            username: username,
+            password: password
+        })
+        .then(({ data }) => {
+            console.log(data);
+
+            // Redirect after successful signup
+            window.location.href = '/';
+        })
+        .catch((error) => {
+            console.error(error);
+            alert('Signup failed!');
+        });
+    });
+</script>
+```
+
+</body>
+
+</html>

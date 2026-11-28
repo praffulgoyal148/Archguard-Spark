@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+dist-ssr/
+**/dist-ssr/
+.output/
+**/.output/
+.vercel/
+**/.vercel/
+
+# Local MongoDB database files
+/1_SignupAndLogin/data/
+/backend/data/
