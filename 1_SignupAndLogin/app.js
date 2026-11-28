@@ -17,6 +17,10 @@ const SESSION_SECRET = process.env.SESSION_SECRET
     || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-session-secret');
 if (!MONGODB_URI) throw new Error('MONGODB_URI must be set in production.');
 if (!SESSION_SECRET) throw new Error('SESSION_SECRET must be set in production.');
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:8080').replace(/\/+$/, '');
+const SESSION_COOKIE_SAME_SITE = process.env.SESSION_COOKIE_SAME_SITE
+    || (IS_PRODUCTION ? 'none' : 'lax');
 var Cookies = require('cookies')
 const jwt = require('jsonwebtoken');
 const allowedOrigins = (process.env.FRONTEND_ORIGINS
@@ -24,6 +28,7 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+if (IS_PRODUCTION) app.set('trust proxy', 1);
 app.set('view engine', 'hbs');
 app.use(cors({
     origin: (origin, callback) => {
@@ -56,6 +61,11 @@ const sessionMiddleware = session({
     resave: true,
     saveUninitialized: true,
     store: store,
+    cookie: {
+        httpOnly: true,
+        secure: IS_PRODUCTION,
+        sameSite: SESSION_COOKIE_SAME_SITE,
+    },
 });
 app.use(sessionMiddleware);
 
@@ -747,10 +757,10 @@ app.get('/auth/google',
     passport.authenticate('google', { scope: ['profile', 'email'] }));//Agar kisiko google ke through authentication krni hai toh yha pr bhejega get request and agar ye success ho jati hai toh who isko redirect krke direct "auth/google/callback" pr aayega
 
 app.get('/auth/google/callback',
-    passport.authenticate('google', { failureRedirect: '/login' }),
+    passport.authenticate('google', { failureRedirect: `${FRONTEND_URL}/login` }),
     function (req, res) {
         // Successful authentication, redirect home.
-        res.redirect('http://localhost:8080/dashboard');
+        res.redirect(`${FRONTEND_URL}/dashboard`);
     });
 
 

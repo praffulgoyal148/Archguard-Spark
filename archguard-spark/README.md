@@ -1216,6 +1216,14 @@ For other devices or a deployed app, configure `VITE_API_URL` to the reachable a
 
 The backend uses `MONGODB_URI` for user and project data and MongoDB-backed sessions. Production startup requires `MONGODB_URI` and `SESSION_SECRET`. Keep `.env` private; never commit it or share the Atlas connection string.
 
+## Production OAuth and sessions
+
+The backend reads `GOOGLE_CALLBACK_URL` for the Google OAuth callback and `FRONTEND_URL` for the post-login redirect. After deploying, set the callback to `https://<backend-host>/auth/google/callback` and the frontend URL to the Vercel origin. Set `FRONTEND_ORIGINS` to that exact origin as well.
+
+In Google Cloud Console, add the frontend origin under **Authorized JavaScript origins** and the backend callback under **Authorized redirect URIs** for the OAuth client. The callback URL must match exactly.
+
+In production, the backend trusts its hosting proxy and sets secure session cookies. The default `SESSION_COOKIE_SAME_SITE=none` supports separate Vercel and backend hostnames, but browsers may block third-party cookies. For more reliable sessions, use custom hostnames on the same domain (for example, `app.example.com` and `api.example.com`) and set `SESSION_COOKIE_SAME_SITE=lax`.
+
 ## AI Architecture Reviewer
 
 The Ask AI chat uses Google AI Studio with the `gemini-3.5-flash-lite` model. Configure its API key on the backend only, never in a `VITE_*` variable or browser code:
@@ -1238,8 +1246,15 @@ Example:
 
 ```env
 PORT=4444
+NODE_ENV=production
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/mydb?retryWrites=true&w=majority
 SESSION_SECRET=generate-a-unique-secret-for-each-environment
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+GOOGLE_CALLBACK_URL=https://api.example.com/auth/google/callback
+FRONTEND_URL=https://app.example.com
+FRONTEND_ORIGINS=https://app.example.com
+SESSION_COOKIE_SAME_SITE=lax
 GOOGLE_GENERATIVE_AI_API_KEY=your_google_ai_studio_api_key
 ```
 
