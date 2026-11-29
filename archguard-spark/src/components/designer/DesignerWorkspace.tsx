@@ -55,8 +55,9 @@ import { io, type Socket } from "socket.io-client";
 import { toast } from "sonner";
 import { BOUNDARY_KINDS, findService, getBoundaryLabel, type CloudId } from "@/lib/catalog";
 import { analyzeArchitecture, type AnalysisResult, type ProjectContext, type ArchGraph } from "@/lib/ruleEngine";
+import { buildArchGraphFromDiagram } from "@/lib/architectureGraph";
 import { computeAutoLayout } from "@/lib/autoLayout";
-import { normalizeBoundaryLayout, rectForNode, inflateRect, rectContainsRect, type DiagramNodeLike } from "@/lib/boundaryGeometry";
+import { normalizeBoundaryLayout, inflateRect, type DiagramNodeLike } from "@/lib/boundaryGeometry";
 import { estimateCost } from "@/lib/costEngine";
 import { loadGraph, saveGraph, saveReview, shouldSaveGraphOnUnmount } from "@/lib/session";
 import { BoundaryNode, DELETE_NODE_EVENT, ServiceNode, TextNode, type CanvasProblem } from "./nodes";
@@ -1155,39 +1156,6 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     [commitNodes, ctx.cloud, isLocked, screenToFlowPosition, snapshot, tool],
   );
 
-  const boundaryOf = useCallback(
-    (node: Node) => {
-      const boundaries = nodes.filter((n) => n.type === "boundary");
-      const nodeRect = rectForNode(node as DiagramNodeLike);
-      const inside = boundaries.filter((b) => {
-        const bRect = rectForNode(b as DiagramNodeLike);
-        const inner = {
-          x: bRect.x + 18,
-          y: bRect.y + 18,
-          width: Math.max(0, bRect.width - 36),
-          height: Math.max(0, bRect.height - 36),
-        };
-        return rectContainsRect(inner, nodeRect);
-      });
-      const priority = [
-        "database-layer",
-        "service-boundary",
-        "security-zone",
-        "private-subnet",
-        "public-subnet",
-        "k8s",
-        "az",
-        "vpc",
-        "region",
-      ];
-      for (const kind of priority) {
-        if (inside.some((b) => (b.data as { kind: string }).kind === kind)) return kind;
-      }
-      return inside[0] ? ((inside[0].data as { kind: string }).kind ?? undefined) : undefined;
-    },
-    [nodes],
-  );
-
   // Recompute zIndex for boundary nodes so inner boundaries appear above
   // outer ones (higher zIndex) and clicks target the nearest/topmost element.
   const adjustBoundaryZIndices = useCallback((nds: Node[]) => {
@@ -1228,16 +1196,10 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
 
   // Build the ArchGraph used by both the deterministic review and the
   // failure simulator so both paths always evaluate the same graph.
-  const buildGraph = useCallback<() => ArchGraph>(() => ({
-    nodes: nodes
-      .filter((n) => n.type === "service")
-      .map((n) => {
-        const d = n.data as { serviceId: string; label: string; cloud?: CloudId };
-        const svc = findService(d.cloud || ctx.cloud, d.serviceId);
-        return { id: n.id, serviceId: d.serviceId, label: d.label, caps: svc?.caps ?? [], cloud: d.cloud || ctx.cloud, boundary: boundaryOf(n) };
-      }),
-    edges: edges.map((e) => ({ id: e.id, source: e.source, target: e.target, type: semanticTypeForEdge(e, nodes, ctx.cloud) })),
-  }), [boundaryOf, ctx, edges, nodes]);
+  const buildGraph = useCallback<() => ArchGraph>(
+    () => buildArchGraphFromDiagram(nodes, edges, ctx.cloud),
+    [ctx.cloud, edges, nodes],
+  );
   const activeGraph = useMemo(() => buildGraph(), [buildGraph]);
 
   // Ignore transient UI fields written after analysis. Geometry and semantic

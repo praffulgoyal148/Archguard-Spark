@@ -20,13 +20,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { API_URL } from "@/lib/api";
+import { analyzeStoredArchitecture } from "@/lib/architectureGraph";
 import { cn } from "@/lib/utils";
 import {
   loadArchive,
   loadContext,
+  loadGraph,
   loadReviews,
   type ArchivedProject,
   type ReviewRecord,
+  type StoredGraph,
 } from "@/lib/session";
 import type { Maturity, ProjectContext } from "@/lib/ruleEngine";
 
@@ -49,6 +52,7 @@ export const Route = createFileRoute("/dashboard")({
 interface DashboardArchitecture {
   id: string;
   context: ProjectContext;
+  graph?: StoredGraph;
   active: boolean;
   archivedAt?: string;
 }
@@ -91,6 +95,7 @@ function projectKey(name: string) {
 function createSnapshot(
   ownerId: string,
   activeContext: ProjectContext | null,
+  activeGraph: StoredGraph | null,
   archived: ArchivedProject[],
   reviews: ReviewRecord[],
 ): DashboardSnapshot {
@@ -100,6 +105,7 @@ function createSnapshot(
     architectures.push({
       id: "active",
       context: activeContext,
+      graph: activeGraph ?? undefined,
       active: true,
     });
   }
@@ -111,6 +117,7 @@ function createSnapshot(
     architectures.push({
       id: project.id,
       context: project.context,
+      graph: project.graph,
       active: false,
       archivedAt: project.archivedAt,
     });
@@ -120,7 +127,7 @@ function createSnapshot(
 }
 
 function readLocalSnapshot(ownerId: string) {
-  return createSnapshot(ownerId, loadContext(), loadArchive(), loadReviews());
+  return createSnapshot(ownerId, loadContext(), loadGraph(), loadArchive(), loadReviews());
 }
 
 function latestReviewsByProject(reviews: ReviewRecord[]) {
@@ -183,7 +190,7 @@ function DashboardPage() {
 
         const [activeData, projectsData, reviewsData] = await Promise.all([
           activeResponse.json() as Promise<{
-            project?: { context?: ProjectContext } | null;
+            project?: { context?: ProjectContext; graph?: StoredGraph } | null;
           }>,
           projectsResponse.json() as Promise<{ projects?: ArchivedProject[] }>,
           reviewsResponse.json() as Promise<{ reviews?: ReviewRecord[] }>,
@@ -194,6 +201,7 @@ function DashboardPage() {
           createSnapshot(
             userId,
             activeData.project?.context ?? null,
+            activeData.project?.graph ?? null,
             projectsData.projects ?? [],
             reviewsData.reviews ?? [],
           ),
@@ -559,6 +567,11 @@ function RecentArchitectureRow({
   project: DashboardArchitecture;
   review: ReviewRecord | undefined;
 }) {
+  const analysis = project.graph
+    ? analyzeStoredArchitecture(project.graph, project.context)
+    : null;
+  const score = analysis?.overall ?? review?.score;
+  const maturity = analysis?.maturity ?? review?.maturity;
   const cloud =
     project.context.cloud === "gcp" ? "GCP" : project.context.cloud === "azure" ? "Azure" : "AWS";
   const cloudColor =
@@ -594,27 +607,27 @@ function RecentArchitectureRow({
       </div>
       <div className="flex items-center justify-between gap-4 pl-12 sm:justify-end sm:pl-0">
         <Badge variant="outline" className="border-border text-[11px] text-muted-foreground">
-          {review?.maturity ?? "Not reviewed"}
+          {maturity ?? "Not reviewed"}
         </Badge>
-        {review ? (
+        {score !== undefined ? (
           <div className="flex items-center gap-2">
             <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:block">
               <div
                 className={cn(
                   "h-full rounded-full",
-                  review.score >= 92
+                  score >= 92
                     ? "bg-primary"
-                    : review.score >= 82
+                    : score >= 82
                       ? "bg-emerald-500"
-                      : review.score >= 68
+                      : score >= 68
                         ? "bg-sky-400"
                         : "bg-amber-400",
                 )}
-                style={{ width: `${review.score}%` }}
+                style={{ width: `${score}%` }}
               />
             </div>
             <span className="min-w-7 text-right text-sm font-semibold text-primary">
-              {review.score}
+              {score}
             </span>
           </div>
         ) : (

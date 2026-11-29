@@ -8,6 +8,10 @@ interface StreamEvent {
   message?: string;
 }
 
+export function stripMarkdownBoldMarkers(text: string): string {
+  return text.replace(/\*\*/g, "");
+}
+
 export async function streamAiReviewerResponse(
   messages: AiReviewerMessage[],
   context: ProjectContext,

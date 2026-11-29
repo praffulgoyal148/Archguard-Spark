@@ -2,7 +2,7 @@ import { Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { detectAiIntent, detectGeneralIntent, type AiReviewerMessage } from "@/lib/aiReviewer";
-import { streamAiReviewerResponse } from "@/lib/aiChat";
+import { streamAiReviewerResponse, stripMarkdownBoldMarkers } from "@/lib/aiChat";
 import type { AnalysisResult, ArchGraph, ProjectContext } from "@/lib/ruleEngine";
 import { cn } from "@/lib/utils";
 
@@ -196,7 +196,9 @@ export function FloatingAiReviewer({ result, ctx, graph }: Props) {
                 <img src="/Ask_AI_logo.png" alt="" className="size-9 shrink-0 rounded-lg object-contain sm:size-10 lg:size-10" />
                 <div className="min-w-0">
                   <h2 className="text-[13px] font-semibold tracking-tight">AI Architecture Reviewer</h2>
-                  <p className="mt-0.5 text-[10px] text-black">Architecture-aware assistant</p>
+                  <p className="mt-0.5 text-[10px] text-sky-950 dark:text-sky-100">
+                    Architecture-aware assistant
+                  </p>
                 </div>
               </div>
               <button
@@ -277,7 +279,9 @@ export function FloatingAiReviewer({ result, ctx, graph }: Props) {
                   {message.role === "assistant" ? (
                     <div className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-65">AI reviewer</div>
                   ) : null}
-                  {message.text}
+                  {message.role === "assistant"
+                    ? stripMarkdownBoldMarkers(message.text)
+                    : message.text}
                 </div>
               ))}
               {thinking ? (
@@ -312,7 +316,13 @@ export function FloatingAiReviewer({ result, ctx, graph }: Props) {
                 aria-label="Ask AI about your architecture"
                 className="ai-chat-input max-h-20 min-h-8 min-w-0 flex-1 resize-none rounded-xl border border-black/80 bg-background/80 px-2.5 py-1.5 text-[11px] leading-4 outline-none transition-shadow placeholder:text-muted-foreground focus:border-black focus:ring-2 focus:ring-black/15 dark:border-white/70 dark:focus:border-white dark:focus:ring-white/15"
               />
-              <Button type="submit" size="icon" className="ai-send-button size-8 shrink-0 rounded-full" aria-label="Send question" disabled={!input.trim() || thinking}>
+              <Button
+                type="submit"
+                size="icon"
+                className="ai-send-button size-8 shrink-0 rounded-full"
+                aria-label="Send question"
+                disabled={!input.trim() || thinking}
+              >
                 <Send className="size-3.5" />
               </Button>
             </form>

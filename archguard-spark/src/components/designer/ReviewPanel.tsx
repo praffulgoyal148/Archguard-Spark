@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatUsd, type CostEstimate } from "@/lib/costEngine";
 import { explainAnalysis, getArchitectureRoadmap, type AnalysisResult, type ArchGraph, type ProjectContext } from "@/lib/ruleEngine";
 import type { AiReviewerMessage } from "@/lib/aiReviewer";
-import { streamAiReviewerResponse } from "@/lib/aiChat";
+import { streamAiReviewerResponse, stripMarkdownBoldMarkers } from "@/lib/aiChat";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -420,7 +420,9 @@ export function ReviewPanel({
                       <img src="/Ask_AI_logo.png" alt="" className="size-9 shrink-0 rounded-lg object-contain" />
                       <div className="min-w-0">
                         <div className="text-[13px] font-semibold tracking-tight">AI Architecture Reviewer</div>
-                        <div className="text-[10px] text-muted-foreground">Architecture-aware assistant</div>
+                        <div className="text-[10px] text-indigo-900 dark:text-indigo-100">
+                          Architecture-aware assistant
+                        </div>
                       </div>
                     </div>
                     <button
@@ -542,7 +544,9 @@ export function ReviewPanel({
                           {message.role === "assistant" ? (
                             <div className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-70">AI reviewer</div>
                           ) : null}
-                          {message.text}
+                          {message.role === "assistant"
+                            ? stripMarkdownBoldMarkers(message.text)
+                            : message.text}
                         </div>
                       ))}
                       {askAiThinking ? (
@@ -570,7 +574,7 @@ export function ReviewPanel({
                       <Button
                         type="submit"
                         size="sm"
-                        className="size-7 shrink-0 rounded-full p-0"
+                        className="ai-send-button size-7 shrink-0 rounded-full p-0"
                         aria-label="Send message"
                         title="Send message"
                         disabled={!askAiInput.trim() || askAiThinking}

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { PAGE_META } from "@/lib/pageMeta";
 import { useAuth } from "@/hooks/useAuth";
 import { API_URL } from "@/lib/api";
+import { analyzeStoredArchitecture } from "@/lib/architectureGraph";
 import { deleteAllProjectRecords, deleteProjectRecord, loadArchive, loadContext, loadGraph, type ArchivedProject } from "@/lib/session";
 import { toast } from "sonner";
 
@@ -35,15 +36,6 @@ interface ProjectCardData {
   active?: boolean;
 }
 
-const scoreFor = (context: ArchivedProject["context"], graph?: ArchivedProject["graph"]): number => {
-  const componentCount = graph?.nodes?.length ?? 0;
-  const edgeCount = graph?.edges?.length ?? 0;
-  let score = 45 + Math.min(componentCount * 3, 30) + Math.min(edgeCount * 2, 20);
-  if (context.availability === "99.99%") score += 5;
-  if (context.consistency === "Strong") score += 3;
-  return Math.min(100, score);
-};
-
 const projectCard = (
   id: string,
   context: ArchivedProject["context"],
@@ -51,8 +43,9 @@ const projectCard = (
   archivedAt: string,
   active = false,
 ): ProjectCardData => {
-  const score = scoreFor(context, graph);
-  const level = score >= 82 ? "Enterprise Ready" : score >= 68 ? "Production Ready" : "Startup Ready";
+  const analysis = analyzeStoredArchitecture(graph, context);
+  const score = analysis?.overall ?? 0;
+  const level = analysis?.maturity ?? "Beginner";
   const cloud = context.cloud === "gcp" ? "GCP" : context.cloud === "azure" ? "Azure" : "AWS";
   return {
     id,
