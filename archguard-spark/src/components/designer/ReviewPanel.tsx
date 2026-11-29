@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { AiResponseText } from "./AiResponseText";
 import { ScoreRing } from "./ScoreRing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatUsd, type CostEstimate } from "@/lib/costEngine";
 import { explainAnalysis, getArchitectureRoadmap, type AnalysisResult, type ArchGraph, type ProjectContext } from "@/lib/ruleEngine";
 import type { AiReviewerMessage } from "@/lib/aiReviewer";
-import { streamAiReviewerResponse, stripMarkdownBoldMarkers } from "@/lib/aiChat";
+import { streamAiReviewerResponse } from "@/lib/aiChat";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -544,9 +545,11 @@ export function ReviewPanel({
                           {message.role === "assistant" ? (
                             <div className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-70">AI reviewer</div>
                           ) : null}
-                          {message.role === "assistant"
-                            ? stripMarkdownBoldMarkers(message.text)
-                            : message.text}
+                          {message.role === "assistant" ? (
+                            <AiResponseText text={message.text} />
+                          ) : (
+                            message.text
+                          )}
                         </div>
                       ))}
                       {askAiThinking ? (

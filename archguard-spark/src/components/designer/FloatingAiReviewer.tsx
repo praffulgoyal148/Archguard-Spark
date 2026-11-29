@@ -1,8 +1,9 @@
 import { Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AiResponseText } from "./AiResponseText";
 import { Button } from "@/components/ui/button";
 import { detectAiIntent, detectGeneralIntent, type AiReviewerMessage } from "@/lib/aiReviewer";
-import { streamAiReviewerResponse, stripMarkdownBoldMarkers } from "@/lib/aiChat";
+import { streamAiReviewerResponse } from "@/lib/aiChat";
 import type { AnalysisResult, ArchGraph, ProjectContext } from "@/lib/ruleEngine";
 import { cn } from "@/lib/utils";
 
@@ -279,9 +280,11 @@ export function FloatingAiReviewer({ result, ctx, graph }: Props) {
                   {message.role === "assistant" ? (
                     <div className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-65">AI reviewer</div>
                   ) : null}
-                  {message.role === "assistant"
-                    ? stripMarkdownBoldMarkers(message.text)
-                    : message.text}
+                  {message.role === "assistant" ? (
+                    <AiResponseText text={message.text} />
+                  ) : (
+                    message.text
+                  )}
                 </div>
               ))}
               {thinking ? (

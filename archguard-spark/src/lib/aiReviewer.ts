@@ -104,9 +104,11 @@ export type GeneralConversationIntent =
   | "realAi" | "help" | "pricing" | "servicesSupported" | "createArchitecture"
   | "reviewArchitecture" | "rememberArchitecture" | "architectureOverview" | "productionReady";
 
+export const CREATOR_CREDIT = "Made with ❤️ in India by [Riya Saini](https://www.linkedin.com/in/riya-saini-5096b9236/), [Raj Anand Soni](https://www.linkedin.com/in/raj-anand-soni-037541212), [Prafful Goyal](https://www.linkedin.com/in/praffulgoyl/)";
+
 const generalConversationPatterns: Record<GeneralConversationIntent, RegExp> = {
   identity: /\b(who are you|what are you|who is this ai|tell me about yourself|what kind of ai are you|are you an ai)\b/,
-  creator: /\b(who (made|created|built|developed) you|who is your (creator|developer)|who built this ai)\b/,
+  creator: /\b(who (made|created|built|developed) (you|((this|the) )?(website|site|platform|tool)|this ai)|who (owns|is behind) (this|the|it)|who are (the )?(owners|creators|developers)|who is your (creator|developer)|who built this ai)\b/,
   platform: /\b(what is this( website| site| platform| tool)?( about| for)?|what does this (website|platform|site|tool) do|what is this for)\b/,
   doHere: /\b(what can i do( here| on this (site|website|platform))?|how does this work|how does (the )?(architecture designer|designer|architecture tool) work|what can i build here)\b/,
   purpose: /\b(why (was|is) this (website|platform|tool) (created|made|built)|what is the purpose of this (website|platform|tool)|why this tool|why was this created)\b/,
@@ -124,13 +126,14 @@ const generalConversationPatterns: Record<GeneralConversationIntent, RegExp> = {
 };
 
 export function detectGeneralIntent(value: string): GeneralConversationIntent | null {
-  return (Object.keys(generalConversationPatterns) as GeneralConversationIntent[]).find((intent) => generalConversationPatterns[intent].test(value)) ?? null;
+  const normalizedValue = value.toLowerCase();
+  return (Object.keys(generalConversationPatterns) as GeneralConversationIntent[]).find((intent) => generalConversationPatterns[intent].test(normalizedValue)) ?? null;
 }
 
 function generalConversationResponse(intent: GeneralConversationIntent, result: AnalysisResult | null, ctx: ProjectContext): string {
   switch (intent) {
     case "identity": return "I'm your AI Architecture Reviewer. I analyze the architecture on your canvas, identify engineering risks, and explain how to improve security, scalability, availability, performance, and reliability.";
-    case "creator": return "I'm part of ArchGuard AI, built by Riya Saini, Raj Anand Soni, and Prafful Goyal. I'm here to help you design, review, and improve cloud architectures.";
+    case "creator": return CREATOR_CREDIT;
     case "platform": return "ArchGuard AI combines a visual architecture designer, deterministic rule engine, architecture scoring, security review, AI explanations, and a Knowledge Hub in one Design -> Review -> Learn -> Improve workflow.";
     case "doHere": return "You can create a project, choose a cloud and architecture context, build on the drag-and-drop canvas, connect components, run validation, review the score, learn from findings, and improve the design.";
     case "purpose": return "ArchGuard AI exists to catch architecture and security risks before they become expensive production problems. It combines visual modeling with consistent, explainable engineering feedback.";

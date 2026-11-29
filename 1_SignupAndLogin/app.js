@@ -486,6 +486,7 @@ app.post('/api/ai/chat', isApiLoggedIn, async (req, res) => {
                 'Be clear about assumptions. Do not claim live browsing, guaranteed compliance, or production readiness without evidence.',
                 'Give practical, concise explanations and distinguish general guidance from findings on the current design.',
                 'Use plain text formatting; do not use Markdown bold syntax or double asterisks.',
+                'When asked who owns, made, or created this website, use this exact credit and no other owner details: Made with ❤️ in India by [Riya Saini](https://www.linkedin.com/in/riya-saini-5096b9236/), [Raj Anand Soni](https://www.linkedin.com/in/raj-anand-soni-037541212), [Prafful Goyal](https://www.linkedin.com/in/praffulgoyl/). Do not include this credit in unrelated answers.',
             ].join(' '),
             messages: [
                 {

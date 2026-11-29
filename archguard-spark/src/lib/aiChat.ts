@@ -1,5 +1,5 @@
 import type { AnalysisResult, ArchGraph, ProjectContext } from "./ruleEngine";
-import type { AiReviewerMessage } from "./aiReviewer";
+import { CREATOR_CREDIT, detectGeneralIntent, type AiReviewerMessage } from "./aiReviewer";
 import { API_URL } from "./api";
 
 interface StreamEvent {
@@ -19,6 +19,12 @@ export async function streamAiReviewerResponse(
   graph: ArchGraph,
   onDelta: (delta: string) => void,
 ): Promise<void> {
+  const latestMessage = messages[messages.length - 1];
+  if (latestMessage?.role === "user" && detectGeneralIntent(latestMessage.text) === "creator") {
+    onDelta(CREATOR_CREDIT);
+    return;
+  }
+
   const response = await fetch(`${API_URL}/api/ai/chat`, {
     method: "POST",
     credentials: "include",
