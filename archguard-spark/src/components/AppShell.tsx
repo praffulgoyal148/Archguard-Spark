@@ -22,6 +22,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
+import { DesignerNavigationContext } from "@/lib/designerNavigation";
 import AuthDialog from "@/components/ui/auth-modal";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -52,13 +53,21 @@ const CANVAS_THEME_EVENT = "archguard:canvas-theme-change";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isDesigner = pathname === "/designer";
+  const [designerSidebarOpen, setDesignerSidebarOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const { user } = useAuth();
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authOpen, setAuthOpen] = useState(false);
   const displayName = user?.name.trim() || "";
   const sidebarUserLabel = displayName && !displayName.includes("@") ? displayName : null;
-  const sidebarUserInitial = (displayName || user?.email.trim() || "?").charAt(0).toUpperCase();
+  const sidebarUserInitials = (displayName || user?.email.trim() || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase() || "?";
 
   const toggleAppTheme = () => {
     const nextCanvasTheme = theme === "dark" ? "light" : "dark";
@@ -73,6 +82,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const toggleDesignerSidebar = () => {
+    setDesignerSidebarOpen((open) => !open);
+  };
+
   const openAuth = (mode: "login" | "signup") => {
     setAuthMode(mode);
     setAuthOpen(true);
@@ -80,7 +93,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      <aside className="archguard-sidebar hidden w-[var(--sidebar-width)] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
+      <aside
+        id="archguard-sidebar"
+        aria-hidden={isDesigner && !designerSidebarOpen}
+        inert={isDesigner && !designerSidebarOpen}
+        className={cn(
+          "archguard-sidebar w-[var(--sidebar-width)] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[transform,opacity] duration-300 ease-in-out motion-reduce:transition-none",
+          isDesigner
+            ? cn(
+                "fixed bottom-0 left-0 top-16 z-50 flex shadow-xl",
+                designerSidebarOpen
+                  ? "translate-x-0 opacity-100"
+                  : "-translate-x-full pointer-events-none opacity-0",
+              )
+            : "hidden md:flex",
+        )}
+      >
         <div className="flex items-center gap-2.5 px-4 py-4">
           <div className="flex shrink-0 items-center justify-center">
             <img src="/ArchGuard_Logo.png" alt="ArchGuard Logo" className="sidebar-logo h-9 w-auto object-contain" />
@@ -130,9 +158,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label={`Open profile for ${sidebarUserLabel ?? (displayName || user.email)}`}
               title={sidebarUserLabel ?? user.email}
             >
-              <Avatar className="size-7 shrink-0 border border-sidebar-border">
-                <AvatarFallback className="bg-sidebar-accent text-[11px] font-semibold text-sidebar-foreground">
-                  {sidebarUserInitial}
+              <Avatar className="size-8 shrink-0 border border-primary/20">
+                <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                  {sidebarUserInitials}
                 </AvatarFallback>
               </Avatar>
               {sidebarUserLabel ? (
@@ -162,9 +190,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
+      {isDesigner && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          aria-hidden={!designerSidebarOpen}
+          tabIndex={designerSidebarOpen ? 0 : -1}
+          onClick={toggleDesignerSidebar}
+          className={cn(
+            "fixed bottom-0 left-0 right-0 top-16 z-40 bg-black/30 transition-opacity duration-300 ease-in-out motion-reduce:transition-none",
+            designerSidebarOpen ? "opacity-100" : "pointer-events-none opacity-0",
+          )}
+        />
+      )}
+
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {pathname !== "/dashboard" ? <AuthStatus showName={pathname !== "/designer"} /> : null}
-        {children}
+        {pathname !== "/dashboard" && !isDesigner ? <AuthStatus /> : null}
+        <DesignerNavigationContext.Provider
+          value={isDesigner ? { open: designerSidebarOpen, toggle: toggleDesignerSidebar } : null}
+        >
+          {children}
+        </DesignerNavigationContext.Provider>
       </main>
 
       <AuthDialog open={authOpen} mode={authMode} onOpenChange={setAuthOpen} />

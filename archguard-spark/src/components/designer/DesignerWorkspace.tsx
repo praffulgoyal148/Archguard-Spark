@@ -48,6 +48,8 @@ import {
   Sun,
   ArrowDown,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Users,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -70,6 +72,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useDesignerNavigation } from "@/lib/designerNavigation";
 import { CONNECTION_TYPES, connectionValidationError, inferConnectionType, normalizeConnectionType, type ConnectionType } from "@/lib/connectionSemantics";
 import { API_URL } from "@/lib/api";
 
@@ -493,6 +496,7 @@ type Collaborator = { id: string; name: string; role: "owner" | "editor" };
 function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: WorkspaceProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const designerNavigation = useDesignerNavigation();
   const { user } = useAuth();
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [collaborationConnected, setCollaborationConnected] = useState(false);
@@ -1730,6 +1734,22 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
   return (
     <div className="designer-workspace flex min-h-0 min-w-0 max-w-full flex-1 flex-col">
       <header className="designer-header flex flex-nowrap items-center justify-between gap-2 border-b border-border bg-surface/70 px-4 py-2.5">
+        {designerNavigation && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0"
+            onClick={designerNavigation.toggle}
+            aria-label={designerNavigation.open ? "Close navigation" : "Open navigation"}
+            aria-controls="archguard-sidebar"
+            aria-expanded={designerNavigation.open}
+            title={designerNavigation.open ? "Close navigation" : "Open navigation"}
+          >
+            {designerNavigation.open
+              ? <ChevronLeft className="size-4" />
+              : <ChevronRight className="size-4" />}
+          </Button>
+        )}
         <div className="designer-project-meta min-w-0 flex-1">
           <h1 className="designer-project-title whitespace-nowrap text-sm font-semibold tracking-tight">{ctx.name}</h1>
           <div className="mt-0.5 flex items-center gap-1.5">
