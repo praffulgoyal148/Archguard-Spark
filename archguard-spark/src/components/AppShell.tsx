@@ -56,6 +56,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authOpen, setAuthOpen] = useState(false);
+  const displayName = user?.name.trim() || "";
+  const sidebarUserLabel = displayName && !displayName.includes("@") ? displayName : null;
+  const sidebarUserInitial = (displayName || user?.email.trim() || "?").charAt(0).toUpperCase();
 
   const toggleAppTheme = () => {
     const nextCanvasTheme = theme === "dark" ? "light" : "dark";
@@ -120,6 +123,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="sidebar-theme px-2 pb-2">
+          {user ? (
+            <Link
+              to="/profile"
+              className="sidebar-user-chip mb-1 flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
+              aria-label={`Open profile for ${sidebarUserLabel ?? (displayName || user.email)}`}
+              title={sidebarUserLabel ?? user.email}
+            >
+              <Avatar className="size-7 shrink-0 border border-sidebar-border">
+                <AvatarFallback className="bg-sidebar-accent text-[11px] font-semibold text-sidebar-foreground">
+                  {sidebarUserInitial}
+                </AvatarFallback>
+              </Avatar>
+              {sidebarUserLabel ? (
+                <span className="sidebar-user-name min-w-0 truncate text-xs font-medium">
+                  {sidebarUserLabel}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <button
             onClick={toggleAppTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
@@ -141,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AuthStatus />
+        {pathname !== "/dashboard" ? <AuthStatus showName={pathname !== "/designer"} /> : null}
         {children}
       </main>
 
@@ -150,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function AuthStatus() {
+function AuthStatus({ showName = true }: { showName?: boolean }) {
   const { user, logout } = useAuth();
   if (!user) return null;
   const initials = user.name
@@ -167,11 +189,18 @@ function AuthStatus() {
         <DropdownMenuTrigger asChild>
           <button type="button" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Open account menu">
             <Avatar className="size-8 border border-primary/20"><AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">{initials}</AvatarFallback></Avatar>
-            <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">{user.name}</span>
+            {showName ? (
+              <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
+                {user.name}
+              </span>
+            ) : null}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuLabel className="font-normal"><p className="truncate text-sm font-medium">{user.name}</p><p className="truncate text-xs text-muted-foreground">{user.email}</p></DropdownMenuLabel>
+          <DropdownMenuLabel className="font-normal">
+            {showName ? <p className="truncate text-sm font-medium">{user.name}</p> : null}
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link to="/profile"><CircleUserRound />Profile</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/history"><History />Previous work</Link></DropdownMenuItem>

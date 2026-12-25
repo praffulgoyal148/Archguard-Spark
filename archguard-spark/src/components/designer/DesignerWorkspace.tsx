@@ -1728,7 +1728,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="designer-workspace flex min-h-0 min-w-0 max-w-full flex-1 flex-col">
       <header className="designer-header flex flex-nowrap items-center justify-between gap-2 border-b border-border bg-surface/70 px-4 py-2.5">
         <div className="designer-project-meta min-w-0 flex-1">
           <h1 className="designer-project-title whitespace-nowrap text-sm font-semibold tracking-tight">{ctx.name}</h1>
@@ -1974,15 +1974,15 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
           </ReactFlow>
 
           {selectedEdge && selectedEdgeType ? (
-            <div className="absolute right-3 top-3 z-30 w-56 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg">
+            <div className="absolute right-3 top-3 z-30 w-56 text-[#111]">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-semibold">Connection Semantics</div>
-                  <div className="text-[10px] text-muted-foreground">Choose how these services communicate</div>
+                  <div className="text-[11px] font-semibold text-black">Connection Semantics</div>
+                  <p className="mt-1 text-[10px] leading-[1.5]">Choose how these services communicate</p>
                 </div>
                 <button
                   type="button"
-                  className="text-xs text-muted-foreground hover:text-foreground"
+                  className="text-xs text-[#111] hover:text-black"
                   aria-label="Close connection editor"
                   onClick={() => setSelectedEdgeId(null)}
                 >
@@ -1993,7 +1993,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
                 value={selectedEdgeType}
                 disabled={isLocked}
                 onChange={(event) => updateSelectedEdgeType(event.target.value as ConnectionType)}
-                className="h-8 w-full rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-primary"
+                className="h-8 w-full border-0 bg-transparent px-0 text-[11px] text-[#111] outline-none"
                 aria-label="Connection type"
               >
                 {CONNECTION_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}

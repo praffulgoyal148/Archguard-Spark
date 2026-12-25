@@ -336,27 +336,27 @@ function ArticleView({
   onBack: () => void;
 }) {
   return (
-    <main className="flex-1 overflow-y-auto bg-muted/20 p-3 sm:p-4 lg:p-5">
+    <main className="flex-1 overflow-y-auto p-3 text-[#111] sm:p-4 lg:p-5">
       <article className="mx-auto max-w-4xl">
         <Button
           variant="ghost"
           size="sm"
-          className="mb-3 -ml-2 text-muted-foreground"
+          className="mb-3 -ml-2 text-[#111]"
           onClick={onBack}
         >
           <ArrowLeft className="size-4" /> Back to Knowledge Hub
         </Button>
-        <header className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-card to-card p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em] text-primary">
+        <header>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#111]">
             <BookOpenText className="size-4" /> Architecture field note
           </div>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h2 className="mt-2 text-xl font-semibold tracking-tight text-black sm:text-2xl">
             {article.title}
           </h2>
-          <p className="mt-1.5 max-w-2xl text-[13px] leading-6 text-muted-foreground sm:text-sm">
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-[1.5] text-[#111] sm:text-sm">
             {article.summary}
           </p>
-          <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <div className="mt-3 flex items-center gap-2 text-[11px] text-[#111]">
             <Clock className="size-3.5" /> {article.readMinutes} min read{" "}
             <span className="text-border">•</span> Practical guide
           </div>
@@ -365,15 +365,14 @@ function ArticleView({
           {article.sections.map((section, index) => (
             <section
               key={section.heading}
-              className="rounded-xl border border-border bg-card p-4 sm:p-5"
             >
               <div className="flex gap-3">
-                <span className="text-xs font-semibold text-primary">0{index + 1}</span>
+                <span className="text-xs font-semibold text-black">0{index + 1}</span>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold">{section.heading}</h3>
+                  <h3 className="text-sm font-semibold text-black">{section.heading}</h3>
                   <div className="mt-2 space-y-2">
                     {section.body.map((paragraph) => (
-                      <p key={paragraph} className="text-[13px] leading-6 text-muted-foreground">
+                      <p key={paragraph} className="text-[13px] leading-[1.5] text-[#111]">
                         {paragraph}
                       </p>
                     ))}

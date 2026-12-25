@@ -52,7 +52,7 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
 
       <div
         className={cn(
-          "flex h-full w-[var(--designer-library-width)] min-w-[var(--designer-library-width)] flex-col transition-opacity duration-200",
+          "flex h-full w-full min-w-0 flex-col transition-opacity duration-200",
           collapsed ? "pointer-events-none opacity-0" : "opacity-100",
         )}
       >
@@ -121,7 +121,7 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
             const hasMore = cat.services.length > preview.length;
             const shown = isExpanded ? cat.services : preview;
             return (
-              <Section key={cat.name} title={cat.name}>
+              <Section key={cat.name} title={cat.name} count={cat.services.length}>
                 <div className="grid gap-1">
                   {shown.map((svc) => (
                     <ServiceCard key={svc.id} svc={svc} cloud={cloud} onAdd={onAdd} />
@@ -158,16 +158,23 @@ function Section({
   title,
   children,
   icon,
+  count,
 }: {
   title: string;
   children: React.ReactNode;
   icon?: boolean;
+  count?: number;
 }) {
   return (
     <div className="pt-3">
       <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {icon ? <Layers className="size-3" /> : null}
-        {title}
+        <span className="min-w-0 flex-1">{title}</span>
+        {count !== undefined ? (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums text-muted-foreground">
+            {count}
+          </span>
+        ) : null}
       </div>
       {children}
     </div>

@@ -12,8 +12,8 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-3 border-b border-border bg-surface/60 px-6 py-4">
-      <div className="mr-4 shrink-0">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/60 px-6 py-4">
+      <div className="shrink-0">
         <h1 className="text-[15px] font-semibold tracking-tight">{title}</h1>
         {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>

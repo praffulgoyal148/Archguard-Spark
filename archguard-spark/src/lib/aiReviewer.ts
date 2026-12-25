@@ -104,14 +104,27 @@ export type GeneralConversationIntent =
   | "realAi" | "help" | "pricing" | "servicesSupported" | "createArchitecture"
   | "reviewArchitecture" | "rememberArchitecture" | "architectureOverview" | "productionReady";
 
-export const CREATOR_CREDIT = "Made with ❤️ in India by [Riya Saini](https://www.linkedin.com/in/riya-saini-5096b9236/), [Raj Anand Soni](https://www.linkedin.com/in/raj-anand-soni-037541212), [Prafful Goyal](https://www.linkedin.com/in/praffulgoyl/)";
+export const CREATOR_CREDIT =
+  "I'm part of ArchGuard AI, built by Riya Saini, Raj Anand Soni, and Prafful Goyal. I'm here to help you\ndesign, review, and improve cloud architectures.";
+
+export const WEBSITE_PURPOSE =
+  "The purpose of this website is to act as an architecture review tool that evaluates cloud designs against best practices for security, scalability, availability, reliability, performance, cost optimization, compliance, and observability. It helps you identify critical issues and provides actionable recommendations to improve your system architecture.";
 
 const generalConversationPatterns: Record<GeneralConversationIntent, RegExp> = {
   identity: /\b(who are you|what are you|who is this ai|tell me about yourself|what kind of ai are you|are you an ai)\b/,
-  creator: /\b(who (made|created|built|developed) (you|((this|the) )?(website|site|platform|tool)|this ai)|who (owns|is behind) (this|the|it)|who are (the )?(owners|creators|developers)|who is your (creator|developer)|who built this ai)\b/,
-  platform: /\b(what is this( website| site| platform| tool)?( about| for)?|what does this (website|platform|site|tool) do|what is this for)\b/,
+  creator: new RegExp(
+    [
+      String.raw`\bwho (?:made|created|built|developed) (?:you|(?:(?:this|the) )?(?:website|site|platform|tool)|this ai)\b`,
+      String.raw`\bwho (?:is|'s) (?:the|your) owner\b`,
+      String.raw`\bwho (?:owns|is behind) (?:this|the|it)\b`,
+      String.raw`\bwho are (?:the )?(?:owners|creators|developers)\b`,
+      String.raw`\bwho is your (?:creator|developer)\b`,
+      String.raw`\bwho built this ai\b`,
+    ].join("|"),
+  ),
+  platform: /\b(what is this (platform|tool)( about| for)?|what is (the )?(platform|tool) (about|for)|what is this for)\b/,
   doHere: /\b(what can i do( here| on this (site|website|platform))?|how does this work|how does (the )?(architecture designer|designer|architecture tool) work|what can i build here)\b/,
-  purpose: /\b(why (was|is) this (website|platform|tool) (created|made|built)|what is the purpose of this (website|platform|tool)|why this tool|why was this created)\b/,
+  purpose: /\b(why (was|is) (this|the) (website|platform|tool) (created|made|built)|what is (the )?purpose of (this|the) (website|platform|tool)|what is (the )?(this )?website( (about|for))?|tell me about (this|the) website|what does (the )?(this )?(website|site|platform|tool) do|what is (the )?(archguard ai|archguard)|why (this|the) tool|why was (this|the) (website|platform|tool) created)\b/,
   aiDoes: /\b(what (can|does) (the )?(ai|assistant|reviewer) do|what is the ai (for|used for)|how can the ai help|what do you do|what can you do)\b/,
   aiWorks: /\b(how does (the )?ai work|how do you work|how does this assistant work|how are you analyzing|how does the reviewer work)\b/,
   realAi: /\b(are you (a )?real ai|are you actually ai|is this real ai|are you a bot)\b/,
@@ -136,7 +149,7 @@ function generalConversationResponse(intent: GeneralConversationIntent, result: 
     case "creator": return CREATOR_CREDIT;
     case "platform": return "ArchGuard AI combines a visual architecture designer, deterministic rule engine, architecture scoring, security review, AI explanations, and a Knowledge Hub in one Design -> Review -> Learn -> Improve workflow.";
     case "doHere": return "You can create a project, choose a cloud and architecture context, build on the drag-and-drop canvas, connect components, run validation, review the score, learn from findings, and improve the design.";
-    case "purpose": return "ArchGuard AI exists to catch architecture and security risks before they become expensive production problems. It combines visual modeling with consistent, explainable engineering feedback.";
+    case "purpose": return WEBSITE_PURPOSE;
     case "aiDoes": return "I explain findings from the architecture review. Ask me about security, scalability, availability, reliability, performance, databases, networking, compliance, observability, your score, weaknesses, or improvement priorities.";
     case "aiWorks": return "I read the structured services, connections, requirements, and rule findings from the current canvas. The deterministic rules decide the validation and score; I explain the results and suggest next steps.";
     case "realAi": return "I'm an AI-style architecture assistant built into this platform. My review is currently driven by predefined rules and analysis logic, which keeps recommendations consistent and explainable.";

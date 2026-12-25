@@ -24,7 +24,7 @@ const SESSION_COOKIE_SAME_SITE = process.env.SESSION_COOKIE_SAME_SITE
 var Cookies = require('cookies')
 const jwt = require('jsonwebtoken');
 const allowedOrigins = (process.env.FRONTEND_ORIGINS
-    || 'http://localhost:5173,http://localhost:8080,http://localhost:3000')
+    || 'http://localhost:5173,http://localhost:8080,http://localhost:3000,http://localhost:8082')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -346,6 +346,17 @@ function boundedText(value, maxLength = 180) {
     return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
+const WEBSITE_PURPOSE = 'The purpose of this website is to act as an architecture review tool that evaluates cloud designs against best practices for security, scalability, availability, reliability, performance, cost optimization, compliance, and observability. It helps you identify critical issues and provides actionable recommendations to improve your system architecture.';
+
+function purposeQuestionAnswer(value) {
+    const normalized = typeof value === 'string'
+        ? value.toLowerCase().replace(/[^\w\s-]/g, ' ').replace(/\s+/g, ' ').trim()
+        : '';
+    return /^(what is (this|the) website( about)?|tell me about (this|the) website|what does (this|the) (website|site) do|what is (the )?(archguard ai|archguard)|what is the purpose of (this|the) website)$/.test(normalized)
+        ? WEBSITE_PURPOSE
+        : null;
+}
+
 function sanitizeAiSnapshot(context, analysis, graph) {
     const sourceContext = context && typeof context === 'object' && !Array.isArray(context) ? context : {};
     const contextFields = ['name', 'cloud', 'pattern', 'scale', 'industry', 'priority', 'traffic', 'availability', 'consistency', 'latency'];
@@ -457,6 +468,18 @@ app.post('/api/ai/chat', isApiLoggedIn, async (req, res) => {
         return res.status(400).json({ message: 'The chat is too long or contains an invalid message.' });
     }
 
+    const purposeAnswer = purposeQuestionAnswer(messages[messages.length - 1].content);
+    if (purposeAnswer) {
+        res.status(200).set({
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            'X-Accel-Buffering': 'no',
+        });
+        res.write(`${JSON.stringify({ type: 'delta', text: purposeAnswer })}\n`);
+        res.write(`${JSON.stringify({ type: 'done' })}\n`);
+        return res.end();
+    }
+
     const retryAfter = consumeAiChatLimit(req.user._id.toString());
     if (retryAfter) {
         res.set('Retry-After', String(retryAfter));
@@ -486,6 +509,7 @@ app.post('/api/ai/chat', isApiLoggedIn, async (req, res) => {
                 'Be clear about assumptions. Do not claim live browsing, guaranteed compliance, or production readiness without evidence.',
                 'Give practical, concise explanations and distinguish general guidance from findings on the current design.',
                 'Use plain text formatting; do not use Markdown bold syntax or double asterisks.',
+                `When asked what this website is about, what this site does, or what ArchGuard AI is, return exactly this text and do not add a credit or footer: ${WEBSITE_PURPOSE}`,
                 'When asked who owns, made, or created this website, use this exact credit and no other owner details: Made with ❤️ in India by [Riya Saini](https://www.linkedin.com/in/riya-saini-5096b9236/), [Raj Anand Soni](https://www.linkedin.com/in/raj-anand-soni-037541212), [Prafful Goyal](https://www.linkedin.com/in/praffulgoyl/). Do not include this credit in unrelated answers.',
             ].join(' '),
             messages: [

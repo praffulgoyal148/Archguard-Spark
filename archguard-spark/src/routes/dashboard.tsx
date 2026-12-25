@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { API_URL } from "@/lib/api";
 import { analyzeStoredArchitecture } from "@/lib/architectureGraph";
 import { cn } from "@/lib/utils";
@@ -250,6 +251,14 @@ function DashboardPage() {
         .length,
     0,
   );
+  const initials = user?.name
+    ?.trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase() || "?";
 
   const stats = [
     {
@@ -292,7 +301,7 @@ function DashboardPage() {
         title="Dashboard"
         subtitle="Architecture health across your projects"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <Button
               variant="outline"
               size="sm"
@@ -302,6 +311,22 @@ function DashboardPage() {
               <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
               Refresh
             </Button>
+            {user ? (
+              <Link
+                to="/profile"
+                className="flex items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-accent"
+                aria-label={`Open profile for ${user.name}`}
+              >
+                <Avatar className="size-8 border border-primary/20">
+                  <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="max-w-28 truncate text-sm font-medium">
+                  {user.name}
+                </span>
+              </Link>
+            ) : null}
             <Button asChild size="sm">
               <Link to="/designer">
                 <Plus className="size-3.5" />
