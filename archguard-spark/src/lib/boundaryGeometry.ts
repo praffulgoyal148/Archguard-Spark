@@ -3,10 +3,15 @@ import type { BoundaryKind, Capability, CloudId } from "./catalog";
 
 export interface DiagramNodeLike {
   id: string;
-  type?: string;
+  type?: string | undefined;
   position: { x: number; y: number };
-  style?: { width?: number | string; height?: number | string };
-  data?: Record<string, unknown>;
+  style?:
+    | {
+        width?: number | string | undefined;
+        height?: number | string | undefined;
+      }
+    | undefined;
+  data?: Record<string, unknown> | undefined;
 }
 
 export interface PlacementService {

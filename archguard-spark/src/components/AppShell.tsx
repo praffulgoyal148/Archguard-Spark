@@ -16,23 +16,14 @@ import {
   LogIn,
   UserPlus,
   CircleUserRound,
-  LogOut,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
 import { DesignerNavigationContext } from "@/lib/designerNavigation";
 import AuthDialog from "@/components/ui/auth-modal";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -54,35 +45,56 @@ const CANVAS_THEME_EVENT = "archguard:canvas-theme-change";
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isDesigner = pathname === "/designer";
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const [designerSidebarOpen, setDesignerSidebarOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const { user } = useAuth();
+  const { user, displayName: sidebarUserLabel } = useAuth();
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authOpen, setAuthOpen] = useState(false);
-  const displayName = user?.name.trim() || "";
-  const sidebarUserLabel = displayName && !displayName.includes("@") ? displayName : null;
-  const sidebarUserInitials = (displayName || user?.email.trim() || "?")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "?";
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] = useState(false);
+  const sidebarUserInitial = user?.initial ?? sidebarUserLabel[0]?.toUpperCase() ?? "?";
+
+  useEffect(() => {
+    const savedPreference = window.localStorage.getItem("sidebar.collapsed") === "1";
+    setSidebarCollapsed(savedPreference);
+    setSidebarPreferenceLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarPreferenceLoaded) return;
+    window.localStorage.setItem("sidebar.collapsed", sidebarCollapsed ? "1" : "0");
+  }, [sidebarCollapsed, sidebarPreferenceLoaded]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const syncDesignerSidebar = () => {
+      setIsDesktopViewport(media.matches);
+      setDesignerSidebarOpen(media.matches);
+    };
+    media.addEventListener("change", syncDesignerSidebar);
+    syncDesignerSidebar();
+    return () => media.removeEventListener("change", syncDesignerSidebar);
+  }, []);
 
   const toggleAppTheme = () => {
     const nextCanvasTheme = theme === "dark" ? "light" : "dark";
     toggleTheme();
     try {
       window.localStorage.setItem(CANVAS_THEME_STORAGE_KEY, nextCanvasTheme);
-      window.dispatchEvent(
-        new CustomEvent(CANVAS_THEME_EVENT, { detail: nextCanvasTheme }),
-      );
     } catch {
-      // Ignore storage/event failures in restricted environments.
+      // Canvas theme still updates in memory if browser storage is unavailable.
     }
+    window.dispatchEvent(
+      new CustomEvent(CANVAS_THEME_EVENT, { detail: nextCanvasTheme }),
+    );
   };
 
   const toggleDesignerSidebar = () => {
+    if (isDesktopViewport) {
+      setSidebarCollapsed((collapsed) => !collapsed);
+      return;
+    }
     setDesignerSidebarOpen((open) => !open);
   };
 
@@ -98,26 +110,37 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-hidden={isDesigner && !designerSidebarOpen}
         inert={isDesigner && !designerSidebarOpen}
         className={cn(
-          "archguard-sidebar w-[var(--sidebar-width)] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[transform,opacity] duration-300 ease-in-out motion-reduce:transition-none",
+          "archguard-sidebar shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width,transform,opacity] duration-200 ease-in-out motion-reduce:transition-none",
+          sidebarCollapsed ? "w-14" : "w-[var(--sidebar-width)]",
           isDesigner
             ? cn(
                 "fixed bottom-0 left-0 top-16 z-50 flex shadow-xl",
+                "md:relative md:bottom-auto md:top-0 md:z-10 md:shadow-none",
                 designerSidebarOpen
                   ? "translate-x-0 opacity-100"
                   : "-translate-x-full pointer-events-none opacity-0",
+                "md:translate-x-0 md:pointer-events-auto md:opacity-100",
               )
             : "hidden md:flex",
         )}
       >
-        <div className="flex items-center gap-2.5 px-4 py-4">
+        <Link
+          to="/"
+          aria-label="ArchGuard AI home"
+          title="ArchGuard AI home"
+          className={cn(
+            "flex items-center gap-2.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            sidebarCollapsed ? "justify-center px-2" : "px-4",
+          )}
+        >
           <div className="flex shrink-0 items-center justify-center">
             <img src="/ArchGuard_Logo.png" alt="ArchGuard Logo" className="sidebar-logo h-9 w-auto object-contain" />
           </div>
-          <div className="leading-tight">
+          <div className={cn("leading-tight", sidebarCollapsed && "hidden")}>
             <div className="sidebar-brand-title text-sm font-semibold tracking-tight">ArchGuard AI</div>
             <div className="sidebar-brand-subtitle text-[11px] text-muted-foreground">Architecture Review</div>
           </div>
-        </div>
+        </Link>
 
         <nav className="sidebar-nav min-h-0 flex-1 space-y-0.5 overflow-hidden px-2 py-2">
           {NAV.filter((item) => item.to !== "/profile" || Boolean(user)).map((item) => {
@@ -128,43 +151,53 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={item.to}
                 className={cn(
                   "archguard-sidebar-link flex min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                  sidebarCollapsed && "justify-center px-0",
                   active
                     ? "archguard-sidebar-link--active bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_2px_0_0_0_var(--sidebar-primary)]"
                     : "text-sidebar-foreground/75",
                 )}
               >
                 <item.icon className={cn("size-4 shrink-0", active && "text-primary")} />
-                <span className="min-w-0 whitespace-nowrap">{item.label}</span>
+                <span className={cn("min-w-0 whitespace-nowrap", sidebarCollapsed && "hidden")}>{item.label}</span>
               </Link>
             );
           })}
           {!user && <>
-            <Link to="/login" className="archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors">
+            <Link to="/login" className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarCollapsed && "justify-center px-0")}>
               <LogIn className="size-4 shrink-0" />
-              <span className="whitespace-nowrap">Login</span>
+              <span className={cn("whitespace-nowrap", sidebarCollapsed && "hidden")}>Login</span>
             </Link>
-            <Link to="/signup" className="archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors">
+            <Link to="/signup" className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarCollapsed && "justify-center px-0")}>
               <UserPlus className="size-4 shrink-0" />
-              <span className="whitespace-nowrap">Sign Up</span>
+              <span className={cn("whitespace-nowrap", sidebarCollapsed && "hidden")}>Sign Up</span>
             </Link>
           </>}
         </nav>
 
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed((value) => !value)}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="mx-2 mb-2 flex h-8 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent"
+        >
+          {sidebarCollapsed ? "›" : "‹"}
+        </button>
         <div className="sidebar-theme px-2 pb-2">
           {user ? (
             <Link
               to="/profile"
-              className="sidebar-user-chip mb-1 flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
-              aria-label={`Open profile for ${sidebarUserLabel ?? (displayName || user.email)}`}
-              title={sidebarUserLabel ?? user.email}
+              className={cn("sidebar-user-chip mb-1 flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground transition-colors hover:bg-sidebar-accent", sidebarCollapsed && "justify-center px-0")}
+              aria-label={`Open profile for ${sidebarUserLabel}`}
+              title={sidebarUserLabel}
             >
-              <Avatar className="size-8 shrink-0 border border-primary/20">
+              <Avatar className="size-7 shrink-0 rounded-full border border-primary/20">
                 <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
-                  {sidebarUserInitials}
+                  {sidebarUserInitial}
                 </AvatarFallback>
               </Avatar>
               {sidebarUserLabel ? (
-                <span className="sidebar-user-name min-w-0 truncate text-xs font-medium">
+                <span className={cn("sidebar-user-name min-w-0 truncate text-[13px] font-medium", sidebarCollapsed && "hidden")}>
                   {sidebarUserLabel}
                 </span>
               ) : null}
@@ -173,14 +206,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             onClick={toggleAppTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground/75 transition-colors"
+            className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarCollapsed && "justify-center px-0")}
           >
             {theme === "dark" ? <Sun className="size-4 shrink-0" /> : <Moon className="size-4 shrink-0" />}
-            <span className="whitespace-nowrap">{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+            <span className={cn("whitespace-nowrap", sidebarCollapsed && "hidden")}>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
           </button>
         </div>
 
-        <div className="border-t border-sidebar-border p-3">
+        <div className={cn("border-t border-sidebar-border p-3", sidebarCollapsed && "hidden")}>
           <div className="archguard-sidebar-note rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-3">
             <p className="text-[11px] leading-relaxed text-sidebar-foreground/80">
               <span className="font-medium text-sidebar-foreground/95">Rule Engine decides.</span> AI explains.
@@ -198,61 +231,28 @@ export function AppShell({ children }: { children: ReactNode }) {
           tabIndex={designerSidebarOpen ? 0 : -1}
           onClick={toggleDesignerSidebar}
           className={cn(
-            "fixed bottom-0 left-0 right-0 top-16 z-40 bg-black/30 transition-opacity duration-300 ease-in-out motion-reduce:transition-none",
+            "fixed bottom-0 left-0 right-0 top-16 z-40 bg-black/30 transition-opacity duration-300 ease-in-out motion-reduce:transition-none md:hidden",
             designerSidebarOpen ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         />
       )}
 
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {pathname !== "/dashboard" && !isDesigner ? <AuthStatus /> : null}
+      <main className="relative z-0 isolate flex min-w-0 flex-1 flex-col overflow-hidden">
         <DesignerNavigationContext.Provider
-          value={isDesigner ? { open: designerSidebarOpen, toggle: toggleDesignerSidebar } : null}
+          value={isDesigner
+            ? {
+                open: isDesktopViewport
+                  ? !sidebarCollapsed
+                  : designerSidebarOpen,
+                toggle: toggleDesignerSidebar,
+              }
+            : null}
         >
           {children}
         </DesignerNavigationContext.Provider>
       </main>
 
       <AuthDialog open={authOpen} mode={authMode} onOpenChange={setAuthOpen} />
-    </div>
-  );
-}
-
-function AuthStatus({ showName = true }: { showName?: boolean }) {
-  const { user, logout } = useAuth();
-  if (!user) return null;
-  const initials = user.name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "?";
-  return (
-    <div className="flex items-center justify-end border-b border-border px-4 py-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Open account menu">
-            <Avatar className="size-8 border border-primary/20"><AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">{initials}</AvatarFallback></Avatar>
-            {showName ? (
-              <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
-                {user.name}
-              </span>
-            ) : null}
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuLabel className="font-normal">
-            {showName ? <p className="truncate text-sm font-medium">{user.name}</p> : null}
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild><Link to="/profile"><CircleUserRound />Profile</Link></DropdownMenuItem>
-          <DropdownMenuItem asChild><Link to="/history"><History />Previous work</Link></DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => logout()} className="text-destructive focus:text-destructive"><LogOut />Log out</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }

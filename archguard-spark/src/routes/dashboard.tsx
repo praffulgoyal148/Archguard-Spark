@@ -19,11 +19,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { API_URL } from "@/lib/api";
 import { analyzeStoredArchitecture } from "@/lib/architectureGraph";
 import { cn } from "@/lib/utils";
 import {
+  getLastAccountId,
   loadArchive,
   loadContext,
   loadGraph,
@@ -155,7 +155,7 @@ function maturityForScore(score: number): Maturity {
 
 function DashboardPage() {
   const { user, ready } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = user?.id ?? getLastAccountId();
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -165,7 +165,7 @@ function DashboardPage() {
     if (!ready) return;
 
     if (!userId) {
-      setSnapshot(EMPTY_SNAPSHOT);
+      setSnapshot(createSnapshot(null, null, null, [], []));
       setLoadError(null);
       setLoading(false);
       return;
@@ -224,7 +224,7 @@ function DashboardPage() {
     };
   }, [ready, userId, refreshVersion]);
 
-  const data = userId && snapshot.ownerId === userId ? snapshot : EMPTY_SNAPSHOT;
+  const data = snapshot.ownerId === userId || (!userId && snapshot.ownerId) ? snapshot : EMPTY_SNAPSHOT;
   const latestReviewMap = useMemo(() => latestReviewsByProject(data.reviews), [data.reviews]);
   const currentProjectNames = useMemo(
     () => new Set(data.architectures.map((project) => projectKey(project.context.name))),
@@ -251,15 +251,6 @@ function DashboardPage() {
         .length,
     0,
   );
-  const initials = user?.name
-    ?.trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "?";
-
   const stats = [
     {
       label: "Active architectures",
@@ -311,22 +302,6 @@ function DashboardPage() {
               <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
               Refresh
             </Button>
-            {user ? (
-              <Link
-                to="/profile"
-                className="flex items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-accent"
-                aria-label={`Open profile for ${user.name}`}
-              >
-                <Avatar className="size-8 border border-primary/20">
-                  <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="max-w-28 truncate text-sm font-medium">
-                  {user.name}
-                </span>
-              </Link>
-            ) : null}
             <Button asChild size="sm">
               <Link to="/designer">
                 <Plus className="size-3.5" />

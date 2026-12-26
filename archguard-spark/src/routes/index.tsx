@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import {
   ArrowRight,
@@ -88,16 +88,9 @@ const FLOW = [
 function Landing() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const navigate = useNavigate();
   const year = new Date().getFullYear();
   const [authOpen, setAuthOpen] = React.useState(false);
   const [authMode, setAuthMode] = React.useState<"login" | "signup">("login");
-
-  React.useEffect(() => {
-    if (user) {
-      navigate({ to: "/dashboard" });
-    }
-  }, [user, navigate]);
 
   return (
     <div className="home-page relative min-h-dvh overflow-x-hidden bg-background text-foreground">
@@ -115,9 +108,12 @@ function Landing() {
         </div>
         <nav className="flex shrink-0 items-center gap-2 text-sm">
           <button
+            type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="hidden rounded-lg px-2.5 py-2 text-muted-foreground transition-colors hover:text-foreground hover:bg-accent/30 sm:flex items-center justify-center"
+            aria-pressed={theme === "dark"}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
           >
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
@@ -130,7 +126,13 @@ function Landing() {
                 Dashboard
               </Link>
               <div className="flex items-center gap-2">
-                <div className="hidden text-sm text-muted-foreground sm:block">{user.name}</div>
+                <Link
+                  to="/profile"
+                  className="rounded-lg border border-border bg-card/70 px-3 py-2 font-medium backdrop-blur transition-colors hover:bg-accent"
+                  aria-label="Open your profile"
+                >
+                  Profile
+                </Link>
                 <button
                   onClick={() => logout()}
                   className="cursor-pointer rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent/20 transition-colors"

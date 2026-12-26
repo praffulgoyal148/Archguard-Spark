@@ -1,6 +1,12 @@
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Layers, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { BOUNDARY_KINDS, CLOUDS, getBoundaryLabel, type CloudId, type ServiceDef } from "@/lib/catalog";
+import {
+  BOUNDARY_KINDS,
+  CLOUDS,
+  getBoundaryLabel,
+  type CloudId,
+  type ServiceDef,
+} from "@/lib/catalog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -23,18 +29,35 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const def = CLOUDS[cloud];
 
-  const categories = useMemo(() => {
+  const services = useMemo(() => def.categories.flatMap((category) => category.services), [def]);
+  const counts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const service of services) {
+      map[service.category] = (map[service.category] ?? 0) + 1;
+    }
+    return map;
+  }, [services]);
+  const filteredServices = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return def.categories;
+    if (!q) return services;
+    return services.filter((service) =>
+      [service.name, service.id, service.category].some((value) => value.toLowerCase().includes(q)),
+    );
+  }, [query, services]);
+  const categories = useMemo(() => {
+    const matchingServices = new Set(filteredServices);
     return def.categories
-      .map((c) => ({ ...c, services: c.services.filter((s) => s.name.toLowerCase().includes(q)) }))
-      .filter((c) => c.services.length > 0);
-  }, [def, query]);
+      .map((category) => ({
+        ...category,
+        services: category.services.filter((service) => matchingServices.has(service)),
+      }))
+      .filter((category) => category.services.length > 0);
+  }, [def, filteredServices]);
 
   return (
     <aside
       className={cn(
-        "designer-component-library relative flex shrink-0 flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-300 ease-out",
+        "designer-component-library relative flex min-w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-300 ease-out",
         collapsed ? "w-9" : "w-[var(--designer-library-width)]",
       )}
     >
@@ -56,12 +79,12 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
           collapsed ? "pointer-events-none opacity-0" : "opacity-100",
         )}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-          <span className="text-[13px] font-semibold">Component Library</span>
+        <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+          <span className="min-w-0 truncate text-[13px] font-semibold">Component Library</span>
           <button
             onClick={onToggle}
             aria-label="Collapse component library"
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -79,7 +102,7 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-2.5 pb-2">
           <Section title="Boundaries" icon>
             <div className="grid gap-1">
               {BOUNDARY_KINDS.map((b) => {
@@ -99,14 +122,17 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
                       );
                       e.dataTransfer.effectAllowed = "move";
                     }}
-                    className="designer-library-boundary group flex w-full cursor-grab items-center justify-between gap-2 rounded-md border border-dashed border-border px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground active:cursor-grabbing"
+                    className="designer-library-boundary group flex min-w-0 w-full cursor-grab items-center justify-between gap-2 overflow-hidden rounded-md border border-dashed border-border px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground active:cursor-grabbing"
                   >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: b.color }} />
-                      <span className="truncate">{label}</span>
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <span
+                        className="size-2.5 shrink-0 rounded-sm"
+                        style={{ backgroundColor: b.color }}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{label}</span>
                     </div>
-                    <Icon 
-                      className="size-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" 
+                    <Icon
+                      className="size-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
                       style={{ color: b.color }}
                     />
                   </button>
@@ -121,7 +147,7 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
             const hasMore = cat.services.length > preview.length;
             const shown = isExpanded ? cat.services : preview;
             return (
-              <Section key={cat.name} title={cat.name} count={cat.services.length}>
+              <Section key={cat.name} title={cat.name} count={counts[cat.name] ?? 0}>
                 <div className="grid gap-1">
                   {shown.map((svc) => (
                     <ServiceCard key={svc.id} svc={svc} cloud={cloud} onAdd={onAdd} />
@@ -167,11 +193,11 @@ function Section({
 }) {
   return (
     <div className="pt-3">
-      <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="mb-1.5 flex min-w-0 items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {icon ? <Layers className="size-3" /> : null}
-        <span className="min-w-0 flex-1">{title}</span>
+        <span className="min-w-0 flex-1 truncate">{title}</span>
         {count !== undefined ? (
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums text-muted-foreground">
+          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums text-muted-foreground">
             {count}
           </span>
         ) : null}
@@ -206,7 +232,7 @@ function ServiceCard({
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "designer-library-service-card flex w-full cursor-grab items-center gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-left text-xs transition-colors hover:border-primary/60 active:cursor-grabbing",
+        "designer-library-service-card flex min-w-0 w-full cursor-grab items-center gap-2 overflow-hidden rounded-md border border-border bg-card px-2 py-1.5 text-left text-xs transition-colors hover:border-primary/60 active:cursor-grabbing",
       )}
     >
       <span
@@ -219,7 +245,9 @@ function ServiceCard({
           <Icon className="size-3" />
         )}
       </span>
-      <span className="designer-service-name min-w-0 flex-1 whitespace-normal break-words leading-tight">{svc.name}</span>
+      <span className="designer-service-name min-w-0 flex-1 truncate leading-tight">
+        {svc.name}
+      </span>
     </button>
   );
 }

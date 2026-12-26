@@ -143,36 +143,6 @@ function DesignerPage() {
     );
   }
 
-  if (!authenticated || !user) {
-    const redirect = encodeURIComponent("/designer");
-    return (
-      <AppShell>
-        <div className="flex flex-1 items-center justify-center p-6">
-          <div className="max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
-            <h1 className="text-lg font-semibold">Sign in to design architectures</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Create an account or sign in before building and reviewing a project.
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-3">
-              <a
-                href={`/login?redirect=${redirect}`}
-                className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
-                Sign in
-              </a>
-              <a
-                href={`/signup?redirect=${redirect}`}
-                className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent"
-              >
-                Create account
-              </a>
-            </div>
-          </div>
-        </div>
-      </AppShell>
-    );
-  }
-
   return (
     <AppShell>
       {!ctx || editing ? (

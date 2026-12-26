@@ -1,5 +1,5 @@
 import { classifyBoundaryPlacement } from "./boundaryPolicy";
-import { findService, type Capability, type CloudId } from "./catalog";
+import { CLOUDS, findService, type Capability, type CloudId } from "./catalog";
 import type { ConnectionType } from "./connectionSemantics";
 
 export interface ProjectContext {
@@ -23,8 +23,11 @@ export interface GraphNode {
   serviceId: string;
   label: string;
   caps: Capability[];
+  category?: string;
   cloud?: CloudId;
   boundary?: string | undefined;
+  availabilityZone?: string | undefined;
+  publicAccess?: boolean;
 }
 
 export interface GraphEdge {
@@ -63,6 +66,44 @@ export const CATEGORIES: RuleCategory[] = [
 
 export type Severity = "critical" | "high" | "medium" | "low";
 
+export const PILLARS = [
+  "security",
+  "scalability",
+  "availability",
+  "reliability",
+  "performance",
+  "cost",
+  "compliance",
+  "observability",
+] as const;
+
+export type Pillar = (typeof PILLARS)[number];
+export type ScoreSource = "rules" | "gemini" | "hybrid";
+
+export const PILLAR_LABELS: Record<Pillar, string> = {
+  security: "Security",
+  scalability: "Scalability",
+  availability: "Availability",
+  reliability: "Reliability",
+  performance: "Performance",
+  cost: "Cost Optimization",
+  compliance: "Compliance",
+  observability: "Observability",
+};
+
+export interface ScoreResult {
+  pillars: Record<Pillar, number>;
+  total: number;
+  source: ScoreSource;
+  pillarSources: Record<Pillar, ScoreSource>;
+}
+
+export interface UnmappedService {
+  id: string;
+  label: string;
+  category: string;
+}
+
 const SEVERITY_WEIGHT: Record<Severity, number> = {
   critical: 5,
   high: 3,
@@ -74,6 +115,7 @@ export interface Rule {
   id: string;
   category: RuleCategory;
   severity: Severity;
+  hardFail?: boolean;
   /** Shown when the rule passes. */
   strength: string;
   /** Shown when the rule fails. */
@@ -179,6 +221,7 @@ export const RULES: Rule[] = [
     id: "sec-private-db",
     category: "Security",
     severity: "critical",
+    hardFail: true,
     strength: "Databases are placed in a private network boundary",
     issue: "A database sits outside a private subnet / database layer",
     recommendation: "Move every data store into a private subnet and expose it only to the service tier.",
@@ -231,6 +274,7 @@ export const RULES: Rule[] = [
     id: "sec-public-exposure",
     category: "Security",
     severity: "critical",
+    hardFail: true,
     strength: "No sensitive service is directly exposed to clients",
     issue: "A client connects directly to a database or internal service",
     recommendation: "Route all client traffic through CDN → WAF → load balancer → API gateway before reaching services.",
@@ -243,6 +287,23 @@ export const RULES: Rule[] = [
       );
       return !g.edges.some((e) => clients.has(e.source) && sensitive.has(e.target));
     },
+  },
+  {
+    id: "sec-public-bucket",
+    category: "Security",
+    severity: "critical",
+    hardFail: true,
+    strength: "Object storage is not publicly exposed",
+    issue: "An object-storage service is publicly exposed",
+    recommendation: "Disable public access and serve authorized requests through an application or CDN.",
+    learn: "zero-trust",
+    applies: always,
+    satisfied: (g) =>
+      !g.nodes.some(
+        (node) =>
+          node.caps.includes("object-storage") &&
+          (node.publicAccess === true || node.boundary === "public-subnet"),
+      ),
   },
   // ---------------- Scalability ----------------
   {
@@ -334,7 +395,22 @@ export const RULES: Rule[] = [
     recommendation: "Spread compute and data across at least two availability zones.",
     learn: "high-availability",
     applies: (c) => scaleRank(c.scale) >= 2,
-    satisfied: (g) => new Set(g.nodes.map((n) => n.boundary).filter((b) => b === "az")).size > 0 || has(g, "managed-database"),
+    satisfied: (g) => {
+      const computeNodes = g.nodes.filter(
+        (node) =>
+          (node.caps.includes("compute") || node.caps.includes("container")) &&
+          !node.caps.includes("serverless"),
+      );
+      if (computeNodes.length === 0) {
+        return has(g, "serverless") || has(g, "managed-database");
+      }
+      const zones = new Set(
+        computeNodes
+          .map((node) => node.availabilityZone)
+          .filter((zone): zone is string => typeof zone === "string" && zone.length > 0),
+      );
+      return computeNodes.every((node) => node.availabilityZone) && zones.size >= 2;
+    },
   },
   {
     id: "avail-db-replication",
@@ -745,6 +821,170 @@ export const RULES: Rule[] = [
   },
 ];
 
+const PILLAR_RULE_CATEGORY: Record<Pillar, RuleCategory> = {
+  security: "Security",
+  scalability: "Scalability",
+  availability: "Availability",
+  reliability: "Reliability",
+  performance: "Performance",
+  cost: "Cost Optimization",
+  compliance: "Compliance",
+  observability: "Observability",
+};
+
+interface CategoryScoringProfile {
+  defaultScore: number;
+  weights: Partial<Record<Pillar, number>>;
+  ruleCategories: RuleCategory[];
+}
+
+const categoryProfile = (
+  weights: Partial<Record<Pillar, number>>,
+  defaultScore = 50,
+): CategoryScoringProfile => ({
+  defaultScore,
+  weights,
+  ruleCategories: PILLARS.flatMap((pillar) =>
+    weights[pillar] ? [PILLAR_RULE_CATEGORY[pillar]] : [],
+  ),
+});
+
+const UNCLASSIFIED_SCORING_PROFILE = categoryProfile({
+  security: 0.5,
+  scalability: 0.5,
+  availability: 0.5,
+  reliability: 0.5,
+  performance: 0.5,
+  cost: 0.5,
+  compliance: 0.5,
+  observability: 0.5,
+});
+
+const CATEGORY_SCORING_PROFILES: Record<string, CategoryScoringProfile> = {
+  "AI / ML": categoryProfile({
+    security: 0.5, scalability: 1, availability: 0.5, reliability: 0.75,
+    performance: 1, cost: 0.75, compliance: 0.5, observability: 0.75,
+  }),
+  "API & Application Integration": categoryProfile({
+    security: 0.75, scalability: 0.75, availability: 0.5, reliability: 1,
+    performance: 0.75, compliance: 0.5, observability: 0.75,
+  }),
+  Analytics: categoryProfile({
+    security: 0.5, scalability: 0.75, reliability: 0.75, performance: 1,
+    cost: 1, compliance: 0.75, observability: 0.75,
+  }),
+  "CDN & DNS": categoryProfile({
+    security: 0.5, scalability: 0.75, availability: 0.75, reliability: 0.5,
+    performance: 1, compliance: 0.25, observability: 0.5,
+  }),
+  "CDN & Edge": categoryProfile({
+    security: 0.5, scalability: 0.75, availability: 0.75, reliability: 0.5,
+    performance: 1, compliance: 0.25, observability: 0.5,
+  }),
+  Caching: categoryProfile({
+    scalability: 0.75, availability: 0.5, reliability: 0.5, performance: 1, cost: 0.75,
+  }),
+  Clients: categoryProfile({
+    security: 0.75, reliability: 0.5, performance: 0.75, compliance: 0.5,
+  }),
+  Compute: categoryProfile({
+    security: 0.5, scalability: 1, availability: 1, reliability: 0.75,
+    performance: 0.75, cost: 0.75, compliance: 0.5, observability: 0.75,
+  }),
+  "Containers & Kubernetes": categoryProfile({
+    security: 0.75, scalability: 1, availability: 1, reliability: 1,
+    performance: 0.75, cost: 0.75, compliance: 0.5, observability: 1,
+  }),
+  Database: categoryProfile({
+    security: 1, scalability: 0.75, availability: 1, reliability: 1,
+    performance: 0.75, cost: 0.75, compliance: 1, observability: 0.75,
+  }),
+  DevOps: categoryProfile({
+    security: 0.75, scalability: 0.5, availability: 0.5, reliability: 1,
+    cost: 0.5, compliance: 0.75, observability: 0.75,
+  }),
+  Integration: categoryProfile({
+    security: 0.5, scalability: 0.75, availability: 0.75, reliability: 1,
+    performance: 0.75, compliance: 0.5, observability: 0.75,
+  }),
+  Management: categoryProfile({
+    security: 0.75, reliability: 0.5, cost: 0.75, compliance: 1, observability: 1,
+  }),
+  Messaging: categoryProfile({
+    security: 0.5, scalability: 1, availability: 0.75, reliability: 1,
+    performance: 0.75, cost: 0.5, observability: 0.75,
+  }),
+  Migration: categoryProfile({
+    security: 0.75, availability: 0.75, reliability: 0.75, cost: 0.75, compliance: 0.75,
+  }),
+  Monitoring: categoryProfile({
+    security: 0.5, reliability: 0.75, cost: 0.25, compliance: 0.75, observability: 1,
+  }),
+  Networking: categoryProfile({
+    security: 0.75, scalability: 0.75, availability: 0.75, reliability: 0.75,
+    performance: 1, cost: 0.5, compliance: 0.5, observability: 0.5,
+  }),
+  Observability: categoryProfile({
+    security: 0.5, reliability: 0.75, performance: 0.5, compliance: 0.5, observability: 1,
+  }),
+  Security: categoryProfile({
+    security: 1, reliability: 0.5, compliance: 1, observability: 0.5,
+  }),
+  Storage: categoryProfile({
+    security: 1, scalability: 0.5, availability: 0.75, reliability: 1,
+    performance: 0.75, cost: 1, compliance: 0.75, observability: 0.5,
+  }),
+};
+
+export interface ServiceScoringCoverage {
+  category: string;
+  defaultScore: number;
+  weights: Partial<Record<Pillar, number>>;
+  ruleIds: string[];
+  mapped: boolean;
+  categoryMapped: boolean;
+}
+
+const coverageForCategory = (category: string): ServiceScoringCoverage => {
+  const mappedProfile = CATEGORY_SCORING_PROFILES[category];
+  const profile = mappedProfile ?? UNCLASSIFIED_SCORING_PROFILE;
+  return {
+    category: mappedProfile ? category : "Unclassified",
+    defaultScore: profile.defaultScore,
+    weights: profile.weights,
+    ruleIds: RULES
+      .filter((rule) => profile.ruleCategories.includes(rule.category))
+      .map((rule) => rule.id),
+    mapped: true,
+    categoryMapped: CATEGORY_SCORING_PROFILES[category] !== undefined,
+  };
+};
+
+export const SERVICE_SCORING_COVERAGE: Record<string, ServiceScoringCoverage> =
+  Object.fromEntries(
+    Object.values(CLOUDS).flatMap((cloud) =>
+      cloud.categories.flatMap((category) =>
+        category.services.map((service) => [
+          `${cloud.id}:${service.id}`,
+          coverageForCategory(service.category),
+        ]),
+      ),
+    ),
+  );
+
+function serviceCoverage(node: GraphNode, fallbackCloud: CloudId): ServiceScoringCoverage {
+  const cloud = node.cloud ?? fallbackCloud;
+  const catalogCoverage = SERVICE_SCORING_COVERAGE[`${cloud}:${node.serviceId}`];
+  if (catalogCoverage) return catalogCoverage;
+
+  const requestedCategory = node.category ?? "Unclassified";
+  return {
+    ...coverageForCategory(requestedCategory),
+    category: CATEGORY_SCORING_PROFILES[requestedCategory] ? requestedCategory : "Unclassified",
+    mapped: false,
+  };
+}
+
 export interface RuleResult {
   rule: Rule;
   passed: boolean;
@@ -768,6 +1008,10 @@ export type Maturity =
 export interface AnalysisResult {
   overall: number;
   maturity: Maturity;
+  score: ScoreResult;
+  scoreFallbackNeeded: boolean;
+  hardFailPillars: Pillar[];
+  unmappedServices: UnmappedService[];
   categories: CategoryScore[];
   strengths: RuleResult[];
   issues: RuleResult[];
@@ -778,6 +1022,28 @@ export interface AnalysisResult {
   connections: GraphEdge[];
 }
 
+export function maturityForScore(score: number): Maturity {
+  return score >= 92
+    ? "FAANG-Scale Architecture"
+    : score >= 82
+      ? "Enterprise Ready"
+      : score >= 68
+        ? "Production Ready"
+        : score >= 45
+          ? "Startup Ready"
+          : "Beginner";
+}
+
+export function withScoreResult(result: AnalysisResult, score: ScoreResult): AnalysisResult {
+  return {
+    ...result,
+    overall: score.total,
+    maturity: maturityForScore(score.total),
+    score,
+    scoreFallbackNeeded: false,
+  };
+}
+
 export function analyzeArchitecture(graph: ArchGraph, ctx: ProjectContext): AnalysisResult {
   // A canvas with nothing on it has not been designed yet — that is not the
   // same thing as an insecure design. Never emit violations for it.
@@ -785,6 +1051,33 @@ export function analyzeArchitecture(graph: ArchGraph, ctx: ProjectContext): Anal
     return {
       overall: 0,
       maturity: "Beginner",
+      score: {
+        pillars: {
+          security: 0,
+          scalability: 0,
+          availability: 0,
+          reliability: 0,
+          performance: 0,
+          cost: 0,
+          compliance: 0,
+          observability: 0,
+        },
+        total: 0,
+        source: "rules",
+        pillarSources: {
+          security: "rules",
+          scalability: "rules",
+          availability: "rules",
+          reliability: "rules",
+          performance: "rules",
+          cost: "rules",
+          compliance: "rules",
+          observability: "rules",
+        },
+      },
+      scoreFallbackNeeded: false,
+      hardFailPillars: [],
+      unmappedServices: [],
       categories: CATEGORIES.map((category) => ({
         category,
         score: null,
@@ -832,20 +1125,116 @@ export function analyzeArchitecture(graph: ArchGraph, ctx: ProjectContext): Anal
     .reduce((sum, r) => sum + SEVERITY_WEIGHT[r.rule.severity], 0);
   const overall = weightedTotal === 0 ? 0 : Math.round((weightedEarned / weightedTotal) * 100);
 
-  const maturity: Maturity =
-    overall >= 92
-      ? "FAANG-Scale Architecture"
-      : overall >= 82
-        ? "Enterprise Ready"
-        : overall >= 68
-          ? "Production Ready"
-          : overall >= 45
-            ? "Startup Ready"
-            : "Beginner";
+  const scoreForPillar = (pillar: Pillar) =>
+    categories.find((category) => category.category === PILLAR_RULE_CATEGORY[pillar])?.score ?? 50;
+  const basePillars: Record<Pillar, number> = {
+    security: scoreForPillar("security"),
+    scalability: scoreForPillar("scalability"),
+    availability: scoreForPillar("availability"),
+    reliability: scoreForPillar("reliability"),
+    performance: scoreForPillar("performance"),
+    cost: scoreForPillar("cost"),
+    compliance: scoreForPillar("compliance"),
+    observability: scoreForPillar("observability"),
+  };
+  const pillars = { ...basePillars };
+  const coverageByNode = graph.nodes.map((node) => ({
+    node,
+    coverage: serviceCoverage(node, ctx.cloud),
+  }));
+  const uncoveredServices = coverageByNode.filter(
+    ({ coverage }) => !coverage.mapped || !coverage.categoryMapped,
+  );
+  const unmappedServices = uncoveredServices
+    .map(({ node, coverage }) => ({
+      id: node.serviceId,
+      label: node.label,
+      category: coverage.category,
+    }));
+  const resultsById = new Map(results.map((result) => [result.rule.id, result]));
+
+  for (const { coverage } of uncoveredServices) {
+    for (const pillar of PILLARS) {
+      const weight = coverage.weights[pillar] ?? 0;
+      if (weight === 0) continue;
+      const ruleCategory = PILLAR_RULE_CATEGORY[pillar];
+      const relevant = coverage.ruleIds.flatMap((id) => {
+        const result = resultsById.get(id);
+        return result && result.rule.category === ruleCategory ? [result] : [];
+      });
+      const ruleWeight = relevant.reduce(
+        (sum, result) => sum + SEVERITY_WEIGHT[result.rule.severity],
+        0,
+      );
+      const defaultScore = ruleWeight === 0
+        ? coverage.defaultScore
+        : Math.round(
+            (relevant
+              .filter((result) => result.passed)
+              .reduce((sum, result) => sum + SEVERITY_WEIGHT[result.rule.severity], 0) /
+              ruleWeight) *
+              100,
+          );
+      pillars[pillar] = Math.round(
+        (pillars[pillar] + defaultScore * weight) / (1 + weight),
+      );
+    }
+  }
+
+  const totalPillarWeight = PILLARS.reduce((sum, pillar) => {
+    const category = PILLAR_RULE_CATEGORY[pillar];
+    const ruleWeight = results
+      .filter((result) => result.rule.category === category)
+      .reduce((weight, result) => weight + SEVERITY_WEIGHT[result.rule.severity], 0);
+    return sum + (ruleWeight || 1);
+  }, 0);
+  const totalAdjustment = PILLARS.reduce((sum, pillar) => {
+    const category = PILLAR_RULE_CATEGORY[pillar];
+    const ruleWeight = results
+      .filter((result) => result.rule.category === category)
+      .reduce((weight, result) => weight + SEVERITY_WEIGHT[result.rule.severity], 0);
+    return sum + (pillars[pillar] - basePillars[pillar]) * (ruleWeight || 1);
+  }, 0);
+  const deterministicTotal = Math.max(
+    0,
+    Math.min(100, Math.round(overall + totalAdjustment / totalPillarWeight)),
+  );
+  const hardFailPillars = [
+    ...new Set(
+      results
+        .filter((result) => !result.passed && result.rule.hardFail)
+        .map((result) =>
+          PILLARS.find((pillar) => PILLAR_RULE_CATEGORY[pillar] === result.rule.category),
+        )
+        .filter((pillar): pillar is Pillar => pillar !== undefined),
+    ),
+  ];
+  const scoreFallbackNeeded =
+    unmappedServices.length > 0 ||
+    categories.some((category) => category.score === null);
+  const score: ScoreResult = {
+    pillars,
+    total: deterministicTotal,
+    source: "rules",
+    pillarSources: {
+      security: "rules",
+      scalability: "rules",
+      availability: "rules",
+      reliability: "rules",
+      performance: "rules",
+      cost: "rules",
+      compliance: "rules",
+      observability: "rules",
+    },
+  };
 
   return {
-    overall,
-    maturity,
+    overall: deterministicTotal,
+    maturity: maturityForScore(deterministicTotal),
+    score,
+    scoreFallbackNeeded,
+    hardFailPillars,
+    unmappedServices,
     categories,
     strengths: results.filter((r) => r.passed),
     issues: results

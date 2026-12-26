@@ -1,16 +1,56 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { API_URL } from "@/lib/api";
 
-export interface AuthUser {
+export type AuthUser = {
   id: string;
   name: string;
   email: string;
+  alias?: string;
+  initial: string;
+};
+
+type AuthUserInput = {
+  id: string;
+  name?: string | null;
+  username?: string | null;
+  alias?: string | null;
+  email?: string | null;
+  initial?: string | null;
+};
+
+function normalizeAuthUser(input: AuthUserInput): AuthUser {
+  const email = input.email?.trim() ?? "";
+  const candidateName = input.name?.trim() || input.username?.trim() || "";
+  const name = candidateName.toLowerCase() === email.toLowerCase() ? "" : candidateName;
+  const alias = input.alias?.trim() || undefined;
+  const initial = (alias?.[0] ?? name[0] ?? email[0] ?? "?").toUpperCase();
+
+  return { id: input.id, name, alias, email, initial };
+}
+
+function getAuthUserDisplayName(user: AuthUser | null | undefined): string {
+  if (!user) return "";
+  const alias = user.alias?.trim();
+  const name = user.name.trim();
+  const emailLocalPart = user.email.trim().split("@")[0];
+  return alias || name || emailLocalPart || user.initial.trim();
 }
 
 const KEY = "archguard.auth.user";
+const LAST_USER_KEY = "archguard.auth.lastUser";
 
 interface AuthCtx {
   user: AuthUser | null;
+  displayName: string;
   authenticated: boolean;
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -21,6 +61,7 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx>({
   user: null,
+  displayName: "",
   authenticated: false,
   ready: false,
   login: async () => {},
@@ -42,7 +83,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const requestVersion = authMutationVersion.current;
     try {
       const raw = window.localStorage.getItem(KEY);
-      if (raw) setUser(JSON.parse(raw) as AuthUser);
+      if (raw) {
+        const cached = JSON.parse(raw) as Partial<AuthUser>;
+        if (typeof cached.id === "string") {
+          const normalized = normalizeAuthUser({
+            id: cached.id,
+            name: cached.name,
+            alias: cached.alias,
+            email: cached.email,
+          });
+          setUser(normalized);
+          window.localStorage.setItem(KEY, JSON.stringify(normalized));
+          window.localStorage.setItem(LAST_USER_KEY, JSON.stringify({ id: normalized.id }));
+        }
+      }
     } catch {
       /* ignore */
     }
@@ -60,7 +114,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           return null;
         }
-        return response.json() as Promise<{ user?: { id: string; username?: string; name?: string; email?: string } }>;
+        return response.json() as Promise<{
+          user?: {
+            id: string;
+            username?: string;
+            name?: string;
+            alias?: string;
+            email?: string;
+          };
+        }>;
       })
       .then((data) => {
         if (cancelled || requestVersion !== authMutationVersion.current) return;
@@ -71,11 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           window.localStorage.removeItem(KEY);
           return;
         }
-        const next = {
+        const next = normalizeAuthUser({
           id: account.id,
-          name: account.username ?? account.name ?? account.email,
-          email: account.email ?? "",
-        };
+          name: account.name ?? account.username,
+          alias: account.alias,
+          email: account.email,
+        });
         setUser(next);
         setAuthenticated(true);
         window.localStorage.setItem(KEY, JSON.stringify(next));
@@ -95,8 +158,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authMutationVersion.current += 1;
     setUser(next);
     setAuthenticated(Boolean(next));
-    if (next) window.localStorage.setItem(KEY, JSON.stringify(next));
-    else window.localStorage.removeItem(KEY);
+    if (next) {
+      window.localStorage.setItem(KEY, JSON.stringify(next));
+      window.localStorage.setItem(LAST_USER_KEY, JSON.stringify({ id: next.id }));
+    } else {
+      window.localStorage.removeItem(KEY);
+    }
   }, []);
 
   const login = useCallback(
@@ -105,19 +172,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: email, email, password }),
+        body: JSON.stringify({ username: email, email, password, name }),
       });
 
-      const data = await response.json();
+      const data = (await response.json()) as {
+        message?: string;
+        user?: AuthUserInput;
+      };
       if (!response.ok) {
         throw new Error(data.message || "Incorrect email or password.");
       }
-
-      persist({
-        id: data.user.id,
-        name: data.user.username,
-        email: data.user.email ?? email,
-      });
+      if (!data.user) throw new Error("The sign-in response did not include an account.");
+      persist(normalizeAuthUser({ ...data.user, email: data.user.email ?? email }));
     },
     [persist],
   );
@@ -131,12 +197,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ username: email, email, password }),
       });
 
-      const data = await response.json();
+      const data = (await response.json()) as {
+        message?: string;
+        user?: AuthUserInput;
+      };
       if (!response.ok) {
         throw new Error(data.message || "Registration failed.");
       }
-
-      persist({ id: data.user.id, name: data.user.username, email: data.user.email ?? email });
+      if (!data.user) throw new Error("The registration response did not include an account.");
+      persist(normalizeAuthUser({ ...data.user, email: data.user.email ?? email }));
     },
     [persist],
   );
@@ -158,7 +227,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const value = useMemo(
-    () => ({ user, authenticated, ready, login, register, googleLogin, logout }),
+    () => ({
+      user,
+      displayName: getAuthUserDisplayName(user),
+      authenticated,
+      ready,
+      login,
+      register,
+      googleLogin,
+      logout,
+    }),
     [user, authenticated, ready, login, register, googleLogin, logout],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

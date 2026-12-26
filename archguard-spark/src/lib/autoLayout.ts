@@ -1,6 +1,7 @@
 import dagre from "dagre";
 import type { BoundaryKind, Capability, CloudId } from "./catalog";
 import { canNestBoundary, classifyBoundaryPlacement } from "./boundaryPolicy";
+import { isAuthorizationService } from "./connectionSemantics";
 import type { ProjectContext } from "./ruleEngine";
 
 export interface LayoutNode {
@@ -153,6 +154,7 @@ type FlowRole =
   | "client"
   | "edge"
   | "identity"
+  | "policy"
   | "compute"
   | "integration"
   | "data"
@@ -163,10 +165,12 @@ type FlowRole =
 
 function flowRole(node: LayoutNode): FlowRole {
   if (categoryOf(node) === "clients" || hasCapability(node, "client")) return "client";
+  if (isAuthorizationService(node.serviceId)) return "policy";
   if (isDevOpsNode(node)) return "devops";
   if (isObservabilityNode(node)) return "observability";
   if (hasCapability(node, "dns", "cdn", "waf", "load-balancer", "api-gateway")) return "edge";
   if (hasCapability(node, "auth")) return "identity";
+  if (categoryOf(node) === "ai / ml") return "analytics";
   if (isIntegrationNode(node)) return "integration";
   if (isComputeNode(node)) return "compute";
   if (isDataSink(node)) return "data";
@@ -182,6 +186,8 @@ function flowRank(node: LayoutNode): number {
       return 1;
     case "identity":
       return 2;
+    case "policy":
+      return 8;
     case "compute":
       return 3;
     case "integration":
@@ -227,6 +233,9 @@ function isLogicalEdge(source: LayoutNode, target: LayoutNode): boolean {
 
   const s = flowRole(source);
   const t = flowRole(target);
+
+  if (s === "policy") return t === "compute" || t === "integration" || t === "data" || t === "analytics";
+  if (t === "policy") return false;
 
   // Replicas and peer services are legitimate relationships in HA and
   // multi-service designs. Keep explicit same-tier links when they do not
@@ -377,6 +386,7 @@ function synthesiseEdges(
   clouds.forEach((cloud) => {
     const cloudEdges = byCloudAndRole(cloud, ["edge"]);
     const cloudIdentities = byCloudAndRole(cloud, ["identity"]);
+    const cloudPolicies = byCloudAndRole(cloud, ["policy"]);
     const cloudComputes = byCloudAndRole(cloud, ["compute"]);
     const cloudIntegrations = byCloudAndRole(cloud, ["integration"]);
     const cloudData = byCloudAndRole(cloud, ["data"]);
@@ -392,6 +402,7 @@ function synthesiseEdges(
     // are multiple compute replicas, one gateway can legitimately fan out.
     connectLayer(cloudEdges, cloudIdentities.length > 0 ? cloudIdentities : runtime, 3);
     connectLayer(cloudIdentities, runtime, 2);
+    connectLayer(cloudPolicies, runtime.length > 0 ? runtime : persistence, 2);
 
     // Compute may publish to messaging and persist state, but it should not be
     // wired to every downstream service. Prefer messaging as the branch and
@@ -580,7 +591,7 @@ export function computeAutoLayout(
       columnNodes.sort((a, b) => (positions[a.id]?.y ?? 0) - (positions[b.id]?.y ?? 0));
     });
     const maxRows = Math.max(...Array.from(columns.values(), (columnNodes) => columnNodes.length));
-    const horizontalGap = 64;
+    const horizontalGap = 88;
     // Give branch rows enough breathing room for handles and routed labels.
     // Scale gently with graph density so small diagrams stay compact while
     // larger multi-row flows do not become visually congested.
@@ -624,8 +635,8 @@ export function computeAutoLayout(
     }
 
     const isolatedColumns = Math.max(1, Math.min(4, Math.ceil(Math.sqrt(isolatedNodes.length))));
-    const cellW = NODE_W + 28;
-    const cellH = NODE_H + 28;
+    const cellW = NODE_W + 48;
+    const cellH = NODE_H + 48;
     isolatedNodes.forEach((n, i) => {
       const col = direction === "LR" ? Math.floor(i / isolatedColumns) : i % isolatedColumns;
       const row = direction === "LR" ? i % isolatedColumns : Math.floor(i / isolatedColumns);

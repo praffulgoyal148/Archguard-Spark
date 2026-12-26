@@ -20,7 +20,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const { user, logout } = useAuth();
+  const { user, displayName, logout } = useAuth();
   const navigate = useNavigate();
 
   if (!user) {
@@ -38,7 +38,6 @@ function ProfilePage() {
     );
   }
 
-  const initials = getInitials(user.name);
   const handleLogout = () => {
     // Reuse the app's existing auth session mechanism, then return to Home.
     logout();
@@ -54,12 +53,12 @@ function ProfilePage() {
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/80 via-primary/30 to-transparent" />
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
-                <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-semibold text-primary-foreground shadow-sm ring-4 ring-primary/10 sm:size-20 sm:text-2xl" aria-label={`${user.name} avatar`}>
-                  {initials}
+                <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-semibold text-primary-foreground shadow-sm ring-4 ring-primary/10 sm:size-20 sm:text-2xl" aria-label={`${displayName} avatar`}>
+                  {user.initial}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Your account</p>
-                  <h1 className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">{user.name}</h1>
+                  <h1 className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">{displayName}</h1>
                   <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-muted-foreground"><Mail className="size-3.5 shrink-0" />{user.email}</p>
                 </div>
               </div>
@@ -71,7 +70,7 @@ function ProfilePage() {
             <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
               <SectionHeading icon={CircleUserRound} title="Personal information" description="Information currently available from your account." />
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <InfoItem icon={CircleUserRound} label="Full name" value={user.name} />
+                <InfoItem icon={CircleUserRound} label="Full name" value={displayName} />
                 <InfoItem icon={Mail} label="Email address" value={user.email} />
               </div>
             </section>
@@ -113,11 +112,4 @@ function InfoItem({ icon: Icon, label, value, mono = false }: { icon: typeof Mai
 
 function SectionHeading({ icon: Icon, title, description }: { icon: typeof Mail; title: string; description: string }) {
   return <div className="flex items-start gap-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="size-4" /></div><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{description}</p></div></div>;
-}
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return parts.slice(0, 3).map((part) => part[0]).join("").toUpperCase();
 }

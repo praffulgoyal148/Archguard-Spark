@@ -61,8 +61,8 @@ function Appearance() {
 }
 
 function AccountCard() {
-  const { user, logout } = useAuth();
-  return <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"><SectionHeading icon={UserRound} title="Account" description="Manage the account used on this device." /><div className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-3"><div className="min-w-0"><div className="truncate text-sm font-medium">{user?.name ?? "Not signed in"}</div><div className="truncate text-xs text-muted-foreground">{user?.email ?? "Sign in to sync your workspace"}</div></div><button type="button" onClick={() => logout()} disabled={!user} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"><LogOut className="size-3.5" /> Logout</button></div></section>;
+  const { user, displayName, logout } = useAuth();
+  return <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"><SectionHeading icon={UserRound} title="Account" description="Manage the account used on this device." /><div className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-3"><div className="min-w-0"><div className="truncate text-sm font-medium">{user ? displayName : "Not signed in"}</div><div className="truncate text-xs text-muted-foreground">{user?.email ?? "Sign in to sync your workspace"}</div></div><button type="button" onClick={() => logout()} disabled={!user} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"><LogOut className="size-3.5" /> Logout</button></div></section>;
 }
 
 function SectionHeading({ icon: Icon, title, description }: { icon: typeof Cloud; title: string; description: string }) {

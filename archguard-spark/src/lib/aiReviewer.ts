@@ -3,6 +3,17 @@ import type { AnalysisResult, ProjectContext, RuleCategory } from "./ruleEngine"
 export interface AiReviewerMessage {
   role: "user" | "assistant";
   text: string;
+  richAnswer?: AiReviewerRichAnswer;
+}
+
+export interface AiReviewerLink {
+  name: string;
+  url: string;
+}
+
+export interface AiReviewerRichAnswer {
+  text: string;
+  links: AiReviewerLink[];
 }
 
 type Intent = "score" | "weakness" | "improvement" | "security" | "scalability" | "availability" | "performance" | "database" | "compliance" | "networking" | "services" | "priority" | "unknown";
@@ -104,8 +115,14 @@ export type GeneralConversationIntent =
   | "realAi" | "help" | "pricing" | "servicesSupported" | "createArchitecture"
   | "reviewArchitecture" | "rememberArchitecture" | "architectureOverview" | "productionReady";
 
-export const CREATOR_CREDIT =
-  "I'm part of ArchGuard AI, built by Riya Saini, Raj Anand Soni, and Prafful Goyal. I'm here to help you\ndesign, review, and improve cloud architectures.";
+export const OWNER_ANSWER: AiReviewerRichAnswer = {
+  text: "I'm part of ArchGuard AI, built by Riya Saini, Raj Anand Soni, and Prafful Goyal. I'm here to help you design, review, and improve cloud architectures.",
+  links: [
+    { name: "Riya Saini", url: "https://www.linkedin.com/in/riya-saini-5096b9236/" },
+    { name: "Raj Anand Soni", url: "https://www.linkedin.com/in/raj-anand-soni-037541212" },
+    { name: "Prafful Goyal", url: "https://www.linkedin.com/in/praffulgoyl/" },
+  ],
+};
 
 export const WEBSITE_PURPOSE =
   "The purpose of this website is to act as an architecture review tool that evaluates cloud designs against best practices for security, scalability, availability, reliability, performance, cost optimization, compliance, and observability. It helps you identify critical issues and provides actionable recommendations to improve your system architecture.";
@@ -115,11 +132,12 @@ const generalConversationPatterns: Record<GeneralConversationIntent, RegExp> = {
   creator: new RegExp(
     [
       String.raw`\bwho (?:made|created|built|developed) (?:you|(?:(?:this|the) )?(?:website|site|platform|tool)|this ai)\b`,
-      String.raw`\bwho (?:is|'s) (?:the|your) owner\b`,
+      String.raw`\bwho (?:is|'s) (?:(?:the|your) )?owner\b`,
       String.raw`\bwho (?:owns|is behind) (?:this|the|it)\b`,
       String.raw`\bwho are (?:the )?(?:owners|creators|developers)\b`,
       String.raw`\bwho is your (?:creator|developer)\b`,
       String.raw`\bwho built this ai\b`,
+      String.raw`\b(?:creators?|founders?)\b`,
     ].join("|"),
   ),
   platform: /\b(what is this (platform|tool)( about| for)?|what is (the )?(platform|tool) (about|for)|what is this for)\b/,
@@ -143,10 +161,14 @@ export function detectGeneralIntent(value: string): GeneralConversationIntent | 
   return (Object.keys(generalConversationPatterns) as GeneralConversationIntent[]).find((intent) => generalConversationPatterns[intent].test(normalizedValue)) ?? null;
 }
 
-function generalConversationResponse(intent: GeneralConversationIntent, result: AnalysisResult | null, ctx: ProjectContext): string {
+function generalConversationResponse(
+  intent: GeneralConversationIntent,
+  result: AnalysisResult | null,
+  ctx: ProjectContext,
+): string | AiReviewerRichAnswer {
   switch (intent) {
     case "identity": return "I'm your AI Architecture Reviewer. I analyze the architecture on your canvas, identify engineering risks, and explain how to improve security, scalability, availability, performance, and reliability.";
-    case "creator": return CREATOR_CREDIT;
+    case "creator": return OWNER_ANSWER;
     case "platform": return "ArchGuard AI combines a visual architecture designer, deterministic rule engine, architecture scoring, security review, AI explanations, and a Knowledge Hub in one Design -> Review -> Learn -> Improve workflow.";
     case "doHere": return "You can create a project, choose a cloud and architecture context, build on the drag-and-drop canvas, connect components, run validation, review the score, learn from findings, and improve the design.";
     case "purpose": return WEBSITE_PURPOSE;
@@ -283,7 +305,11 @@ function priorityResponse(result: AnalysisResult) {
   return top.length ? [`Highest-priority fix: ${top[0].rule.issue}.`, `Category: ${top[0].rule.category}${weakest ? ` (${scoreLabel(weakest.score)} weakest scored area: ${weakest.category})` : ""}.`, `Recommended action: ${top[0].rule.recommendation}`, top.slice(1).map((issue, index) => `${index + 2}. ${issue.rule.category}: ${issue.rule.recommendation}`).join("\n")].join("\n\n") : "No rule violations are currently detected. Re-run the review after changing the canvas to identify the next highest-impact fix.";
 }
 
-export function getDeterministicAiResponse(question: string, result: AnalysisResult | null, ctx: ProjectContext): string {
+export function getDeterministicAiResponse(
+  question: string,
+  result: AnalysisResult | null,
+  ctx: ProjectContext,
+): string | AiReviewerRichAnswer {
   const value = normalize(question);
   if (!value) return "I’m not sure what aspect of the architecture you’re asking about. Try Security, Scalability, Availability, Performance, Database, Networking, Compliance, Score, Weaknesses, or Improvements.";
   const generalIntent = detectGeneralIntent(value);

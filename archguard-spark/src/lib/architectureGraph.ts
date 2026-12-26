@@ -8,7 +8,8 @@ import {
   type ProjectContext,
 } from "./ruleEngine";
 
-export interface AnalysisDiagramNode extends DiagramNodeLike {
+export interface AnalysisDiagramNode extends Omit<DiagramNodeLike, "type"> {
+  type?: string | undefined;
   data?: Record<string, unknown>;
 }
 
@@ -35,47 +36,54 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 function readDiagramNode(value: unknown): AnalysisDiagramNode | null {
-  if (!isRecord(value) || typeof value.id !== "string" || !isRecord(value.position)) return null;
+  if (!isRecord(value)) return null;
+  const id = value["id"];
+  const position = value["position"];
+  if (typeof id !== "string" || !isRecord(position)) return null;
+
+  const x = position["x"];
+  const y = position["y"];
   if (
-    typeof value.position.x !== "number" ||
-    !Number.isFinite(value.position.x) ||
-    typeof value.position.y !== "number" ||
-    !Number.isFinite(value.position.y)
+    typeof x !== "number" ||
+    !Number.isFinite(x) ||
+    typeof y !== "number" ||
+    !Number.isFinite(y)
   ) {
     return null;
   }
 
-  const style = isRecord(value.style) ? value.style : undefined;
-  const width = style?.width;
-  const height = style?.height;
+  const rawStyle = value["style"];
+  const style = isRecord(rawStyle) ? rawStyle : undefined;
+  const width = style?.["width"];
+  const height = style?.["height"];
+  const type = value["type"];
+  const data = value["data"];
 
   return {
-    id: value.id,
-    type: typeof value.type === "string" ? value.type : undefined,
-    position: { x: value.position.x, y: value.position.y },
+    id,
+    ...(typeof type === "string" ? { type } : {}),
+    position: { x, y },
     style: {
-      width: typeof width === "number" || typeof width === "string" ? width : undefined,
-      height: typeof height === "number" || typeof height === "string" ? height : undefined,
+      ...(typeof width === "number" || typeof width === "string" ? { width } : {}),
+      ...(typeof height === "number" || typeof height === "string" ? { height } : {}),
     },
-    data: isRecord(value.data) ? value.data : undefined,
+    ...(isRecord(data) ? { data } : {}),
   };
 }
 
 function readDiagramEdge(value: unknown): AnalysisDiagramEdge | null {
-  if (
-    !isRecord(value) ||
-    typeof value.id !== "string" ||
-    typeof value.source !== "string" ||
-    typeof value.target !== "string"
-  ) {
-    return null;
-  }
+  if (!isRecord(value)) return null;
+  const id = value["id"];
+  const source = value["source"];
+  const target = value["target"];
+  if (typeof id !== "string" || typeof source !== "string" || typeof target !== "string") return null;
+  const data = value["data"];
 
   return {
-    id: value.id,
-    source: value.source,
-    target: value.target,
-    data: isRecord(value.data) ? value.data : undefined,
+    id,
+    source,
+    target,
+    ...(isRecord(data) ? { data } : {}),
   };
 }
 
@@ -93,11 +101,29 @@ function boundaryForNode(node: AnalysisDiagramNode, boundaries: AnalysisDiagramN
   });
 
   for (const kind of BOUNDARY_PRIORITY) {
-    if (inside.some((boundary) => boundary.data?.kind === kind)) return kind;
+    if (inside.some((boundary) => boundary.data?.["kind"] === kind)) return kind;
   }
 
-  const firstKind = inside[0]?.data?.kind;
+  const firstKind = inside[0]?.data?.["kind"];
   return typeof firstKind === "string" ? firstKind : undefined;
+}
+
+function availabilityZoneForNode(
+  node: AnalysisDiagramNode,
+  boundaries: AnalysisDiagramNode[],
+): string | undefined {
+  const nodeRect = rectForNode(node);
+  return boundaries.find((boundary) => {
+    if (boundary.data?.["kind"] !== "az") return false;
+    const boundaryRect = rectForNode(boundary);
+    const inner = {
+      x: boundaryRect.x + 18,
+      y: boundaryRect.y + 18,
+      width: Math.max(0, boundaryRect.width - 36),
+      height: Math.max(0, boundaryRect.height - 36),
+    };
+    return rectContainsRect(inner, nodeRect);
+  })?.id;
 }
 
 export function buildArchGraphFromDiagram(
@@ -108,20 +134,24 @@ export function buildArchGraphFromDiagram(
   const boundaries = nodes.filter((node) => node.type === "boundary");
   const serviceNodes = nodes.filter((node) => node.type === "service");
   const graphNodes = serviceNodes.map((node) => {
-    const serviceId = typeof node.data?.serviceId === "string" ? node.data.serviceId : "";
+    const serviceId = typeof node.data?.["serviceId"] === "string" ? node.data["serviceId"] : "";
     const nodeCloud =
-      node.data?.cloud === "aws" || node.data?.cloud === "azure" || node.data?.cloud === "gcp"
-        ? node.data.cloud
+      node.data?.["cloud"] === "aws" || node.data?.["cloud"] === "azure" || node.data?.["cloud"] === "gcp"
+        ? node.data["cloud"]
         : cloud;
     const service = findService(nodeCloud, serviceId);
 
     return {
       id: node.id,
       serviceId,
-      label: typeof node.data?.label === "string" ? node.data.label : serviceId,
+      label: typeof node.data?.["label"] === "string" ? node.data["label"] : serviceId,
       caps: service?.caps ?? [],
+      category: service?.category ??
+        (typeof node.data?.["category"] === "string" ? node.data["category"] : "Unclassified"),
       cloud: nodeCloud,
       boundary: boundaryForNode(node, boundaries),
+      availabilityZone: availabilityZoneForNode(node, boundaries),
+      publicAccess: node.data?.["publicAccess"] === true,
     };
   });
   const graphEdges = edges.map((edge) => {
@@ -130,27 +160,33 @@ export function buildArchGraphFromDiagram(
     const sourceData = source?.data;
     const targetData = target?.data;
     const sourceCloud =
-      sourceData?.cloud === "aws" || sourceData?.cloud === "azure" || sourceData?.cloud === "gcp"
-        ? sourceData.cloud
+      sourceData?.["cloud"] === "aws" || sourceData?.["cloud"] === "azure" || sourceData?.["cloud"] === "gcp"
+        ? sourceData["cloud"]
         : cloud;
     const targetCloud =
-      targetData?.cloud === "aws" || targetData?.cloud === "azure" || targetData?.cloud === "gcp"
-        ? targetData.cloud
+      targetData?.["cloud"] === "aws" || targetData?.["cloud"] === "azure" || targetData?.["cloud"] === "gcp"
+        ? targetData["cloud"]
         : cloud;
     const sourceCaps =
-      typeof sourceData?.serviceId === "string"
-        ? findService(sourceCloud, sourceData.serviceId)?.caps ?? []
+      typeof sourceData?.["serviceId"] === "string"
+        ? findService(sourceCloud, sourceData["serviceId"])?.caps ?? []
         : [];
     const targetCaps =
-      typeof targetData?.serviceId === "string"
-        ? findService(targetCloud, targetData.serviceId)?.caps ?? []
+      typeof targetData?.["serviceId"] === "string"
+        ? findService(targetCloud, targetData["serviceId"])?.caps ?? []
         : [];
 
     return {
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      type: normalizeConnectionType(edge.data?.connectionType, sourceCaps, targetCaps),
+      type: normalizeConnectionType(
+        edge.data?.["connectionType"],
+        sourceCaps,
+        targetCaps,
+        typeof sourceData?.["serviceId"] === "string" ? sourceData["serviceId"] : undefined,
+        typeof targetData?.["serviceId"] === "string" ? targetData["serviceId"] : undefined,
+      ),
     };
   });
 
@@ -161,17 +197,20 @@ export function analyzeStoredArchitecture(
   graph: unknown,
   context: ProjectContext,
 ): AnalysisResult | null {
-  if (!isRecord(graph) || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) return null;
+  if (!isRecord(graph)) return null;
+  const rawNodes = graph["nodes"];
+  const rawEdges = graph["edges"];
+  if (!Array.isArray(rawNodes) || !Array.isArray(rawEdges)) return null;
 
   const nodes: AnalysisDiagramNode[] = [];
-  for (const value of graph.nodes) {
+  for (const value of rawNodes) {
     const node = readDiagramNode(value);
     if (!node) return null;
     nodes.push(node);
   }
 
   const edges: AnalysisDiagramEdge[] = [];
-  for (const value of graph.edges) {
+  for (const value of rawEdges) {
     const edge = readDiagramEdge(value);
     if (!edge) return null;
     edges.push(edge);

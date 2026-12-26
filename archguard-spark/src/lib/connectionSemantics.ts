@@ -12,10 +12,15 @@ export const CONNECTION_TYPES = [
   "Replication",
   "Data Flow",
   "API Call",
+  "Grants access",
   "gRPC",
 ] as const;
 
 export type ConnectionType = (typeof CONNECTION_TYPES)[number];
+
+export function isAuthorizationService(serviceId?: string): boolean {
+  return serviceId !== undefined && /^iam(?:-|$)/i.test(serviceId);
+}
 
 /** Returns a user-facing reason when a relationship is structurally invalid. */
 export function connectionValidationError(sourceCaps: Capability[], targetCaps: Capability[]) {
@@ -46,7 +51,15 @@ export function connectionValidationError(sourceCaps: Capability[], targetCaps: 
   return null;
 }
 
-export function inferConnectionType(sourceCaps: Capability[], targetCaps: Capability[]): ConnectionType {
+export function inferConnectionType(
+  sourceCaps: Capability[],
+  targetCaps: Capability[],
+  sourceServiceId?: string,
+  targetServiceId?: string,
+): ConnectionType {
+  if (isAuthorizationService(sourceServiceId) || isAuthorizationService(targetServiceId)) {
+    return "Grants access";
+  }
   if (sourceCaps.includes("database") && targetCaps.includes("database")) return "Replication";
   if (targetCaps.includes("database")) return "SQL / Database Connection";
   if (sourceCaps.includes("streaming") || targetCaps.includes("streaming")) return "Data Flow";
@@ -56,8 +69,17 @@ export function inferConnectionType(sourceCaps: Capability[], targetCaps: Capabi
   return "API Call";
 }
 
-export function normalizeConnectionType(value: unknown, sourceCaps: Capability[] = [], targetCaps: Capability[] = []): ConnectionType {
+export function normalizeConnectionType(
+  value: unknown,
+  sourceCaps: Capability[] = [],
+  targetCaps: Capability[] = [],
+  sourceServiceId?: string,
+  targetServiceId?: string,
+): ConnectionType {
+  if (isAuthorizationService(sourceServiceId) || isAuthorizationService(targetServiceId)) {
+    return "Grants access";
+  }
   return typeof value === "string" && (CONNECTION_TYPES as readonly string[]).includes(value)
     ? value as ConnectionType
-    : inferConnectionType(sourceCaps, targetCaps);
+    : inferConnectionType(sourceCaps, targetCaps, sourceServiceId, targetServiceId);
 }

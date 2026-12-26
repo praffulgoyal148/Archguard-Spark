@@ -7,6 +7,7 @@ const GRAPH_KEY = "archguard.project.graph";
 const ARCHIVE_KEY = "archguard.projects.archive";
 const CANVAS_LOCK_KEY = "archguard-canvas-locked";
 const AUTH_KEY = "archguard.auth.user";
+const LAST_USER_KEY = "archguard.auth.lastUser";
 const REVIEW_KEY = "archguard.projects.reviews";
 
 // A workspace normally saves its latest graph during unmount. Creating a new
@@ -43,12 +44,34 @@ const accountKey = (baseKey: string) => {
   if (typeof window === "undefined") return baseKey;
   try {
     const raw = window.localStorage.getItem(AUTH_KEY);
-    if (!raw) return `${baseKey}.guest`;
-    const user = JSON.parse(raw) as { id?: string };
-    if (!user.id) return `${baseKey}.guest`;
-    return `${baseKey}.user.${encodeURIComponent(user.id)}`;
+    if (raw) {
+      const user = JSON.parse(raw) as { id?: string };
+      if (user.id) return `${baseKey}.user.${encodeURIComponent(user.id)}`;
+    }
+
+    const lastRaw = window.localStorage.getItem(LAST_USER_KEY);
+    if (lastRaw) {
+      const lastUser = JSON.parse(lastRaw) as { id?: string };
+      if (lastUser.id) return `${baseKey}.user.${encodeURIComponent(lastUser.id)}`;
+    }
+
+    return `${baseKey}.guest`;
   } catch {
     return `${baseKey}.guest`;
+  }
+};
+
+export const getLastAccountId = (): string | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw =
+      window.localStorage.getItem(AUTH_KEY) ??
+      window.localStorage.getItem(LAST_USER_KEY);
+    if (!raw) return null;
+    const account = JSON.parse(raw) as { id?: string };
+    return account.id ?? null;
+  } catch {
+    return null;
   }
 };
 

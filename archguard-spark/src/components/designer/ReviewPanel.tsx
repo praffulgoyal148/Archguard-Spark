@@ -21,13 +21,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatUsd, type CostEstimate } from "@/lib/costEngine";
-import { explainAnalysis, getArchitectureRoadmap, type AnalysisResult, type ArchGraph, type ProjectContext } from "@/lib/ruleEngine";
+import {
+  explainAnalysis,
+  getArchitectureRoadmap,
+  PILLARS,
+  PILLAR_LABELS,
+  type AnalysisResult,
+  type ArchGraph,
+  type ProjectContext,
+} from "@/lib/ruleEngine";
 import type { AiReviewerMessage } from "@/lib/aiReviewer";
+import type { ArchitectureReviewResponse, ReviewSeverity } from "@/lib/architectureReview";
 import { streamAiReviewerResponse } from "@/lib/aiChat";
 import { cn } from "@/lib/utils";
 
 interface Props {
   result: AnalysisResult | null;
+  aiReview: ArchitectureReviewResponse | null;
+  aiReviewLoading: boolean;
+  aiReviewError: string | null;
   ctx: ProjectContext;
   graph: ArchGraph;
   cost: CostEstimate;
@@ -39,11 +51,15 @@ interface Props {
   onFocusLibrary: () => void;
   onToggle: () => void;
   onRun: () => void;
+  onRetry: () => void;
   onScoreTabClick: () => void;
 }
 
 export function ReviewPanel({
   result,
+  aiReview,
+  aiReviewLoading,
+  aiReviewError,
   ctx,
   graph,
   cost,
@@ -55,6 +71,7 @@ export function ReviewPanel({
   onFocusLibrary,
   onToggle,
   onRun,
+  onRetry,
   onScoreTabClick,
 }: Props) {
   const asideRef = useRef<HTMLElement>(null);
@@ -80,6 +97,12 @@ export function ReviewPanel({
     "Scalability",
     "Compliance",
   ];
+
+  useEffect(() => {
+    if (aiReviewLoading) {
+      setActiveTab((current) => (current === "score" ? current : "ai"));
+    }
+  }, [aiReviewLoading]);
 
   const submitPrompt = async (value: string) => {
     const prompt = value.trim();
@@ -224,7 +247,11 @@ export function ReviewPanel({
                 Design your architecture, then run the deterministic rule engine to get category
                 scores, strengths and violations.
               </p>
-              <Button className="mt-3 h-8 w-full gap-1.5 text-xs" onClick={onRun}>
+              <Button
+                className="mt-3 h-8 w-full gap-1.5 text-xs"
+                onClick={onRun}
+                disabled={aiReviewLoading}
+              >
                 <Sparkles className="size-3.5" /> Review Architecture
               </Button>
             </div>
@@ -345,7 +372,7 @@ export function ReviewPanel({
                   {isEmpty ? (
                     <div className="text-4xl font-semibold text-foreground/40">—</div>
                   ) : (
-                    <ScoreRing value={result.overall} />
+                    <ScoreRing value={result.score.total} />
                   )}
                   <div className="mt-2 text-xs font-medium uppercase tracking-wider text-foreground/70">
                     Overall Architecture Score
@@ -355,25 +382,55 @@ export function ReviewPanel({
                       {result.maturity}
                     </Badge>
                   )}
+                  {isEmpty ? null : (
+                    <Badge className="mt-2" variant="outline">
+                      {result.score.source === "rules"
+                        ? "Rules"
+                        : result.score.source === "gemini"
+                          ? "Gemini"
+                          : "Rules + Gemini"}
+                    </Badge>
+                  )}
                 </div>
+                {result.unmappedServices.length > 0 ? (
+                  <p className="rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                    Unmapped services use deterministic category defaults. Gemini may refine
+                    scores by at most 10 points; hard-fail rules always take precedence.
+                  </p>
+                ) : result.scoreFallbackNeeded ? (
+                  <p className="rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                    Some rule categories are inconclusive and use deterministic defaults;
+                    fallback scoring is limited to a 10-point adjustment.
+                  </p>
+                ) : null}
                 <div className="mt-3 space-y-2.5">
-                  {result.categories.map((c) => (
-                    <div key={c.category}>
-                      <div className="mb-1 flex items-center justify-between text-[13px]">
-                        <span className="font-medium text-foreground/85">{c.category}</span>
-                        <span className="font-semibold tabular-nums">
-                          {c.score === null ? "N/A" : `${c.score}/100`}
+                  {PILLARS.map((pillar) => (
+                    <div key={pillar}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-[13px]">
+                        <span className="min-w-0 truncate font-medium text-foreground/85">
+                          {PILLAR_LABELS[pillar]}
                         </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className="text-[9px] uppercase text-muted-foreground"
+                            title={`Scoring source: ${result.score.pillarSources[pillar]}`}
+                          >
+                            {result.score.pillarSources[pillar]}
+                          </span>
+                          <span className="font-semibold tabular-nums">
+                            {result.score.pillars[pillar]}/100
+                          </span>
+                        </div>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                         <div
                           className="score-bar-fill h-full rounded-full transition-all duration-500"
                           style={{
-                            width: `${c.score ?? 0}%`,
+                            width: `${result.score.pillars[pillar]}%`,
                             backgroundColor:
-                              (c.score ?? 0) >= 85
+                              result.score.pillars[pillar] >= 85
                                 ? "var(--success)"
-                                : (c.score ?? 0) >= 60
+                                : result.score.pillars[pillar] >= 60
                                   ? "var(--primary)"
                                   : "var(--warning)",
                           }}
@@ -438,58 +495,12 @@ export function ReviewPanel({
                   </div>
 
                   <div className="space-y-3 p-3">
-                    <section className="ai-summary-card rounded-xl border border-primary/15 bg-gradient-to-br from-primary/8 via-background/70 to-sky-500/5 p-3">
-                      <div className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-primary">
-                        <Bot className="size-3.5" /> AI review
-                      </div>
-                      <p className="ai-summary-description text-[13.2px] leading-relaxed text-foreground/75">
-                        I reviewed your <span className="font-semibold text-foreground">{ctx.cloud.toUpperCase()}</span>{" "}
-                        <span className="font-semibold text-foreground">{ctx.pattern.toLowerCase()}</span> architecture for a{" "}
-                        <span className="font-semibold text-foreground">{ctx.industry.toLowerCase()}</span> workload targeting{" "}
-                        <span className="font-semibold text-primary">{ctx.scale}</span>.
-                      </p>
-                    </section>
-
-                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                      {[
-                        ["Services", result.nodeCount],
-                        ["Relations", result.edgeCount],
-                        ["Traffic", ctx.traffic],
-                        ["Availability", ctx.availability],
-                        ["Latency", ctx.latency],
-                        ["Consistency", ctx.consistency],
-                      ].map(([label, value]) => (
-                        <div key={label} className="rounded-lg border border-border/80 bg-background/65 px-2 py-1.5">
-                          <div className="ai-summary-label text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-                          <div className="ai-summary-value mt-0.5 truncate text-[13px] font-semibold text-foreground">{value}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <section className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-center">
-                      <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Architecture score</div>
-                      <div className="mt-0.5 text-2xl font-semibold tabular-nums text-primary">{result.overall} <span className="text-xs font-medium text-muted-foreground">/ 100</span></div>
-                      <div className="text-[10px] text-muted-foreground">{result.maturity}</div>
-                    </section>
-
-                    {result.issues[0] ? (
-                      <section>
-                        <div className="mb-1 text-[11px] font-semibold text-foreground">⚠ Main weakness</div>
-                        <div className="rounded-lg border border-warning/25 bg-warning/5 p-2 text-[11px] leading-relaxed text-foreground/75">
-                          <span className="font-medium text-foreground">{result.issues[0].rule.category} · {result.issues[0].rule.severity}</span><br />
-                          {result.issues[0].rule.issue}
-                        </div>
-                      </section>
-                    ) : null}
-
-                    {result.issues[0] ? (
-                      <section>
-                        <div className="mb-1 text-[11px] font-semibold text-foreground">💡 Highest-impact recommendation</div>
-                        <div className="rounded-lg border border-primary/20 bg-sky-50/70 p-2 text-[11px] leading-relaxed text-foreground/75 dark:bg-sky-950/20">
-                          {result.issues[0].rule.recommendation}
-                        </div>
-                      </section>
-                    ) : null}
+                    <AiReviewSections
+                      review={aiReview}
+                      loading={aiReviewLoading}
+                      error={aiReviewError}
+                      onRetry={onRetry}
+                    />
 
                     <section>
                       <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Try asking</div>
@@ -546,7 +557,7 @@ export function ReviewPanel({
                             <div className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-70">AI reviewer</div>
                           ) : null}
                           {message.role === "assistant" ? (
-                            <AiResponseText text={message.text} />
+                            <AiResponseText text={message.text} links={message.richAnswer?.links} />
                           ) : (
                             message.text
                           )}
@@ -613,7 +624,7 @@ export function ReviewPanel({
             </div>
 
             <div className="review-panel-footer border-t border-border p-2.5">
-              <Button size="sm" className="w-full" onClick={onRun}>
+              <Button size="sm" className="w-full" onClick={onRun} disabled={aiReviewLoading}>
                 Re-run review
               </Button>
             </div>
@@ -621,6 +632,178 @@ export function ReviewPanel({
         )}
       </div>
     </aside>
+  );
+}
+
+const reviewSeverityStyles: Record<ReviewSeverity, string> = {
+  critical:
+    "border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300",
+  high: "border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-300",
+  medium:
+    "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
+  low: "border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300",
+};
+
+function AiReviewSections({
+  review,
+  loading,
+  error,
+  onRetry,
+}: {
+  review: ArchitectureReviewResponse | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="space-y-3" aria-busy={loading}>
+      {error ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-2.5"
+        >
+          <p className="text-[11px] leading-relaxed text-foreground/80">{error}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 shrink-0 px-2 text-[11px]"
+            onClick={onRetry}
+            disabled={loading}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : null}
+
+      {loading ? (
+        <>
+          <ReviewSectionSkeleton title="Strengths" rows={2} />
+          <ReviewSectionSkeleton title="Issues" rows={2} />
+          <ReviewSectionSkeleton title="Fixes" rows={2} />
+        </>
+      ) : review ? (
+        <>
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Strengths ({review.strengths.length})
+            </h3>
+            {review.strengths.length ? (
+              <ul className="space-y-2">
+                {review.strengths.map((strength, index) => (
+                  <li
+                    key={`${index}-${strength}`}
+                    className="flex gap-2 text-[12px] leading-relaxed text-foreground/80"
+                  >
+                    <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-success" />
+                    <span>{strength}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[12px] text-muted-foreground">
+                No strengths were identified from the supplied architecture.
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Issues ({review.issues.length})
+            </h3>
+            {review.issues.length ? (
+              <ul className="space-y-2">
+                {review.issues.map((issue, index) => (
+                  <li
+                    key={`${index}-${issue.title}`}
+                    className="rounded-md border border-border/70 p-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[12px] font-medium leading-snug">{issue.title}</p>
+                      <Badge
+                        variant="outline"
+                        className={`h-4 shrink-0 px-1 text-[9px] uppercase ${reviewSeverityStyles[issue.severity]}`}
+                      >
+                        {issue.severity}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-foreground/75">
+                      {issue.description}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[12px] text-muted-foreground">
+                No issues were identified from the supplied architecture.
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-lg border border-border bg-card p-3">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Fixes ({review.fixes.length})
+            </h3>
+            {review.fixes.length ? (
+              <ul className="space-y-2">
+                {review.fixes.map((fix, index) => (
+                  <li
+                    key={`${index}-${fix.issue}`}
+                    className="rounded-md border border-border/70 p-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[12px] font-medium leading-snug">{fix.issue}</p>
+                      <Badge
+                        variant="outline"
+                        className={`h-4 shrink-0 px-1 text-[9px] uppercase ${reviewSeverityStyles[fix.priority]}`}
+                      >
+                        {fix.priority}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-foreground/75">
+                      {fix.recommendation}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[12px] text-muted-foreground">
+                No fixes were returned for this architecture.
+              </p>
+            )}
+          </section>
+        </>
+      ) : (
+        <div className="rounded-lg border border-dashed border-border p-3">
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-primary">
+            <Bot className="size-3.5" /> AI architecture review
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            Run Review Architecture to generate strengths, issues, and actionable fixes.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewSectionSkeleton({ title, rows }: { title: string; rows: number }) {
+  return (
+    <section
+      className="rounded-lg border border-border bg-card p-3"
+      aria-label={`Loading ${title.toLowerCase()}`}
+    >
+      <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </div>
+      <div className="space-y-2" aria-hidden="true">
+        {Array.from({ length: rows }, (_, index) => (
+          <div key={index} className="space-y-1.5 rounded-md border border-border/60 p-2">
+            <div className="h-2.5 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-2 w-full animate-pulse rounded bg-muted/70" />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -147,15 +147,33 @@ export function FloatingAiReviewer({ result, ctx, graph }: Props) {
     setNextSuggestions(null);
     let partialResponse = "";
     try {
-      await streamAiReviewerResponse(conversation, ctx, result, graph, (delta) => {
-        partialResponse += delta;
+      const richAnswer = await streamAiReviewerResponse(
+        conversation,
+        ctx,
+        result,
+        graph,
+        (delta) => {
+          partialResponse += delta;
+          setMessages((current) => {
+            const lastIndex = current.length - 1;
+            const lastMessage = current[lastIndex];
+            if (!lastMessage || lastMessage.role !== "assistant") return current;
+            return [...current.slice(0, lastIndex), { role: "assistant", text: partialResponse }];
+          });
+        },
+      );
+      if (richAnswer) {
+        partialResponse = richAnswer.text;
         setMessages((current) => {
           const lastIndex = current.length - 1;
           const lastMessage = current[lastIndex];
           if (!lastMessage || lastMessage.role !== "assistant") return current;
-          return [...current.slice(0, lastIndex), { role: "assistant", text: partialResponse }];
+          return [
+            ...current.slice(0, lastIndex),
+            { ...lastMessage, text: richAnswer.text, richAnswer },
+          ];
         });
-      });
+      }
       const generalIntent = detectGeneralIntent(prompt);
       const intent = detectAiIntent(prompt).primary;
       setNextSuggestions(followUpSuggestions[generalIntent ?? intent] ?? followUpSuggestions["improvement"] ?? initialSuggestions.slice(3, 6));
@@ -281,7 +299,7 @@ export function FloatingAiReviewer({ result, ctx, graph }: Props) {
                     <div className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide opacity-65">AI reviewer</div>
                   ) : null}
                   {message.role === "assistant" ? (
-                    <AiResponseText text={message.text} />
+                    <AiResponseText text={message.text} links={message.richAnswer?.links} />
                   ) : (
                     message.text
                   )}

@@ -151,6 +151,8 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
         name: "Networking",
         services: [
           s("vpc", "VPC", "Networking", Network, ["network", "private-network"]),
+          s("cloudfront", "CloudFront", "Networking", Globe, ["cdn"]),
+          s("apigw", "API Gateway", "Networking", Workflow, ["api-gateway"]),
           s("subnet", "Subnet", "Networking", Split, ["network"]),
           s("igw", "Internet Gateway", "Networking", Globe, ["network"]),
           s("nat", "NAT Gateway", "Networking", Network, ["network"]),
@@ -196,7 +198,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("aurora", "Aurora (SQL)", "Database", Database, ["database", "managed-database", "sql", "read-replica", "replication"]),
           s("dynamodb", "DynamoDB", "Database", Layers, ["database", "nosql"]),
           s("elasticache", "ElastiCache", "Database", Gauge, ["cache"]),
-          s("opensearch", "OpenSearch", "Database", Database, ["database", "search"]),
           s("redshift", "Redshift", "Database", Database, ["database", "warehouse"]),
           s("rds-proxy", "RDS Proxy", "Database", Network, ["database", "managed-database"]),
           s("rds-read-replica", "RDS Read Replica", "Database", Database, ["database", "read-replica", "replication"]),
@@ -214,7 +215,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Integration",
         services: [
-          s("apigw", "API Gateway", "Integration", Workflow, ["api-gateway"]),
           s("sqs", "SQS", "Integration", MessageSquare, ["queue"]),
           s("sns", "SNS", "Integration", Radio, ["pubsub"]),
           s("eventbridge", "EventBridge", "Integration", Workflow, ["pubsub"]),
@@ -296,10 +296,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Monitoring",
         services: [
-          s("cloudwatch", "CloudWatch", "Monitoring", BarChart3, ["monitoring"]),
-          s("cloudtrail", "CloudTrail", "Monitoring", Activity, ["monitoring"]),
-          s("xray", "X-Ray", "Monitoring", Activity, ["tracing"]),
-          s("config", "AWS Config", "Monitoring", Activity, ["monitoring"]),
           s("cloudwatch-logs", "CloudWatch Logs", "Monitoring", Archive, ["monitoring"]),
           s("cloudwatch-metrics", "CloudWatch Metrics", "Monitoring", BarChart3, ["monitoring"]),
           s("cloudwatch-alarms", "CloudWatch Alarms", "Monitoring", Activity, ["monitoring"]),
@@ -309,7 +305,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "CDN & Edge",
         services: [
-          s("cloudfront", "CloudFront", "CDN & Edge", Globe, ["cdn"]),
           s("globalaccelerator", "Global Accelerator", "CDN & Edge", Globe, ["network"]),
         ],
       },
@@ -322,7 +317,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("ecr", "ECR", "DevOps", Archive, ["object-storage"]),
           s("cloudformation", "CloudFormation", "DevOps", Layers, ["compute"]),
           s("cdk", "CDK", "DevOps", Layers, ["compute"]),
-          s("systems-manager", "Systems Manager", "DevOps", Settings, ["compute"]),
         ],
       },
       {
@@ -381,6 +375,10 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Management",
         services: [
+          s("cloudwatch-management", "CloudWatch", "Management", BarChart3, ["monitoring"]),
+          s("systems-manager", "Systems Manager", "Management", Settings, ["compute"]),
+          s("cloudtrail", "CloudTrail", "Management", Activity, ["monitoring"]),
+          s("config", "AWS Config", "Management", Activity, ["monitoring"]),
           s("organizations", "AWS Organizations", "Management", Users, ["auth"]),
           s("control-tower", "Control Tower", "Management", Settings, ["monitoring"]),
           s("service-catalog", "Service Catalog", "Management", Layers, ["compute"]),
@@ -393,6 +391,9 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Observability",
         services: [
+          s("cloudwatch-observability", "CloudWatch", "Observability", BarChart3, ["monitoring"]),
+          s("xray", "X-Ray", "Observability", Activity, ["tracing"]),
+          s("opensearch", "OpenSearch", "Observability", Database, ["database", "search"]),
           s("managed-grafana", "Amazon Managed Grafana", "Observability", BarChart3, ["monitoring"]),
           s("managed-prometheus", "Amazon Managed Service for Prometheus", "Observability", Activity, ["monitoring"]),
           s("application-signals", "CloudWatch Application Signals", "Observability", Activity, ["monitoring", "tracing"]),
@@ -438,6 +439,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("vm", "Virtual Machines", "Compute", Server, ["compute"]),
           s("functions", "Functions", "Compute", Zap, ["serverless", "compute"]),
           s("appservice", "App Service", "Compute", Cloud, ["compute"]),
+          s("static-web-apps", "Static Web Apps", "Compute", Cloud, ["client", "compute"]),
           s("aks", "AKS", "Compute", Boxes, ["container", "compute"]),
           s("aci", "Container Instances", "Compute", Container, ["container", "compute"]),
           s("vmss", "VM Scale Sets", "Compute", Scale, ["autoscaling"]),
@@ -468,7 +470,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("azure-nat-gateway", "NAT Gateway", "Networking", Network, ["network"]),
           s("azure-virtual-wan", "Virtual WAN", "Networking", Network, ["network"]),
           s("azure-bastion", "Azure Bastion", "Networking", ShieldCheck, ["private-network"]),
-          s("azure-firewall", "Azure Firewall", "Networking", Shield, ["waf", "private-network"]),
           s("azure-private-dns", "Private DNS", "Networking", Route, ["dns", "private-network"]),
           s("azure-network-watcher", "Network Watcher", "Networking", Activity, ["network", "monitoring"]),
           s("azure-public-ip", "Public IP Address", "Networking", Globe, ["network"]),
@@ -503,6 +504,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("azure-sql-replica", "Azure SQL Read Replica", "Database", Database, ["database", "read-replica", "replication"]),
           s("azure-sql-managed-instance", "SQL Managed Instance", "Database", Database, ["database", "managed-database", "sql"]),
           s("azure-managed-redis", "Azure Managed Redis", "Database", Gauge, ["database", "cache"]),
+          s("azure-synapse-db", "Synapse Analytics", "Database", Database, ["database", "warehouse"]),
           s("azure-table-storage", "Azure Table Storage", "Database", Layers, ["database", "nosql"]),
           s("azure-cosmos-cassandra", "Cosmos DB for Apache Cassandra", "Database", Layers, ["database", "nosql"]),
           s("azure-data-explorer-db", "Azure Data Explorer", "Database", Database, ["database", "analytics"]),
@@ -562,6 +564,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
         services: [
           s("entra", "Entra ID", "Security", ShieldCheck, ["auth"]),
           s("waf", "Azure WAF", "Security", Shield, ["waf"]),
+          s("azure-firewall", "Azure Firewall", "Security", Shield, ["waf", "private-network"]),
           s("keyvault", "Key Vault", "Security", FileKey, ["secrets", "encryption"]),
           s("nsg", "Network Security Group", "Security", Lock, ["private-network"]),
           s("defender", "Defender for Cloud", "Security", Shield, ["monitoring"]),
@@ -580,9 +583,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Monitoring",
         services: [
-          s("monitor", "Azure Monitor", "Monitoring", BarChart3, ["monitoring"]),
-          s("appinsights", "Application Insights", "Monitoring", Activity, ["tracing"]),
-          s("loganalytics", "Log Analytics", "Monitoring", Activity, ["monitoring"]),
           s("azure-monitor-metrics", "Monitor Metrics", "Monitoring", BarChart3, ["monitoring"]),
           s("azure-monitor-alerts", "Monitor Alerts", "Monitoring", Activity, ["monitoring"]),
         ],
@@ -598,6 +598,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
         name: "DevOps",
         services: [
           s("azuredevops", "Azure DevOps", "DevOps", Workflow, ["compute"]),
+          s("azure-devops-pipelines", "Azure DevOps Pipelines", "DevOps", Workflow, ["compute"]),
           s("githubactions", "GitHub Actions", "DevOps", Zap, ["compute"]),
           s("acr", "Container Registry", "DevOps", Archive, ["object-storage"]),
           s("armbicep", "ARM / Bicep", "DevOps", Layers, ["compute"]),
@@ -649,6 +650,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Management",
         services: [
+          s("monitor", "Azure Monitor", "Management", BarChart3, ["monitoring"]),
           s("azure-resource-manager", "Azure Resource Manager", "Management", Layers, ["compute"]),
           s("azure-policy-management", "Azure Policy", "Management", ShieldCheck, ["monitoring"]),
           s("azure-cost-management", "Cost Management", "Management", BarChart3, ["monitoring"]),
@@ -662,6 +664,8 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Observability",
         services: [
+          s("appinsights", "Application Insights", "Observability", Activity, ["tracing"]),
+          s("loganalytics", "Log Analytics", "Observability", Activity, ["monitoring"]),
           s("azure-managed-prometheus", "Azure Monitor Managed Prometheus", "Observability", Activity, ["monitoring"]),
           s("azure-managed-grafana", "Azure Managed Grafana", "Observability", BarChart3, ["monitoring"]),
           s("azure-workbooks", "Azure Monitor Workbooks", "Observability", BarChart3, ["monitoring"]),
@@ -722,6 +726,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("natgw", "Cloud NAT", "Networking", Network, ["network"]),
           s("cloudrouter", "Cloud Router", "Networking", Route, ["network"]),
           s("cloudinterconnect", "Cloud Interconnect", "Networking", Network, ["network"]),
+          s("armor-network", "Cloud Armor", "Networking", Shield, ["waf"]),
           s("gcp-availability-zone", "Availability Zone", "Networking", Globe, ["network", "failover"]),
           s("gcp-load-balancer", "Application Load Balancer", "Networking", Scale, ["load-balancer"]),
           s("network-connectivity-center", "Network Connectivity Center", "Networking", Network, ["network"]),
@@ -746,6 +751,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("gcs-autoclass", "Cloud Storage Autoclass", "Storage", Archive, ["object-storage", "archive"]),
           s("cloud-storage-fuse", "Cloud Storage FUSE", "Storage", HardDrive, ["storage", "object-storage"]),
           s("persistent-disk-snapshot", "Persistent Disk Snapshot", "Storage", Archive, ["block-storage", "archive"]),
+          s("storagetransfer", "Storage Transfer Service", "Storage", HardDrive, ["network", "storage"]),
         ],
       },
       {
@@ -777,6 +783,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
           s("application-integration", "Application Integration", "Integration", Workflow, ["serverless"]),
           s("cloud-composer", "Cloud Composer", "Integration", Workflow, ["compute", "etl"]),
           s("managed-apache-kafka", "Managed Service for Apache Kafka", "Integration", Waves, ["streaming"]),
+          s("integration-connectors", "Integration Connectors", "Integration", Workflow, ["etl", "event-bus"]),
           s("gcp-api-lifecycle", "API hub", "Integration", Workflow, ["api-gateway"]),
         ],
       },
@@ -839,9 +846,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Monitoring",
         services: [
-          s("monitoring", "Cloud Monitoring", "Monitoring", BarChart3, ["monitoring"]),
-          s("trace", "Cloud Trace", "Monitoring", Activity, ["tracing"]),
-          s("logging", "Cloud Logging", "Monitoring", Activity, ["monitoring"]),
           s("errorreporting", "Error Reporting", "Monitoring", Activity, ["monitoring"]),
           s("alerting", "Cloud Monitoring Alerting", "Monitoring", Activity, ["monitoring"]),
           s("metrics", "Cloud Monitoring Metrics", "Monitoring", BarChart3, ["monitoring"]),
@@ -867,6 +871,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Analytics",
         services: [
+          s("pubsub-lite", "Pub/Sub Lite", "Analytics", Waves, ["streaming", "analytics"]),
           s("bigquery", "BigQuery", "Analytics", Database, ["database", "warehouse"]),
           s("dataflow", "Dataflow", "Analytics", Waves, ["streaming"]),
           s("datalake", "Cloud Storage Data Lake", "Analytics", Archive, ["object-storage", "data-lake"]),
@@ -886,6 +891,7 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "AI / ML",
         services: [
+          s("automl", "Vertex AI AutoML", "AI / ML", Cpu, ["ai", "ml"]),
           s("vertexai", "Vertex AI", "AI / ML", Cpu, ["compute", "ai"]),
           s("cloudvision", "Cloud Vision", "AI / ML", Zap, ["compute", "ai"]),
           s("dialogflow", "Dialogflow", "AI / ML", MessageSquare, ["compute", "ai"]),
@@ -914,6 +920,8 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Management",
         services: [
+          s("monitoring", "Cloud Monitoring", "Management", BarChart3, ["monitoring"]),
+          s("logging", "Cloud Logging", "Management", Activity, ["monitoring"]),
           s("cloud-resource-manager", "Cloud Resource Manager", "Management", Layers, ["compute"]),
           s("organization-policy", "Organization Policy", "Management", ShieldCheck, ["monitoring"]),
           s("cloud-billing", "Cloud Billing", "Management", BarChart3, ["monitoring"]),
@@ -926,6 +934,8 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
       {
         name: "Observability",
         services: [
+          s("monitoring-observability", "Cloud Monitoring", "Observability", BarChart3, ["monitoring"]),
+          s("trace", "Cloud Trace", "Observability", Activity, ["tracing"]),
           s("cloud-profiler", "Cloud Profiler", "Observability", Activity, ["monitoring"]),
           s("managed-prometheus", "Google Cloud Managed Service for Prometheus", "Observability", Activity, ["monitoring"]),
           s("managed-grafana", "Google Cloud Managed Service for Grafana", "Observability", BarChart3, ["monitoring"]),
@@ -940,7 +950,6 @@ export const CLOUDS: Record<CloudId, CloudDef> = {
         services: [
           s("migratevms", "Migrate to VMs", "Migration", Server, ["network"]),
           s("dmsgcp", "Database Migration", "Migration", Database, ["network"]),
-          s("storagetransfer", "Storage Transfer", "Migration", HardDrive, ["network"]),
         ],
       },
       {

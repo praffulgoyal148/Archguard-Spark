@@ -1,5 +1,11 @@
 import type { AnalysisResult, ArchGraph, ProjectContext } from "./ruleEngine";
-import { CREATOR_CREDIT, detectGeneralIntent, type AiReviewerMessage } from "./aiReviewer";
+import {
+  detectGeneralIntent,
+  OWNER_ANSWER,
+  WEBSITE_PURPOSE,
+  type AiReviewerMessage,
+  type AiReviewerRichAnswer,
+} from "./aiReviewer";
 import { API_URL } from "./api";
 
 interface StreamEvent {
@@ -18,11 +24,16 @@ export async function streamAiReviewerResponse(
   analysis: AnalysisResult | null,
   graph: ArchGraph,
   onDelta: (delta: string) => void,
-): Promise<void> {
+): Promise<AiReviewerRichAnswer | null> {
   const latestMessage = messages[messages.length - 1];
-  if (latestMessage?.role === "user" && detectGeneralIntent(latestMessage.text) === "creator") {
-    onDelta(CREATOR_CREDIT);
-    return;
+  const generalIntent =
+    latestMessage?.role === "user" ? detectGeneralIntent(latestMessage.text) : null;
+  if (generalIntent === "creator") {
+    return OWNER_ANSWER;
+  }
+  if (generalIntent === "purpose") {
+    onDelta(WEBSITE_PURPOSE);
+    return null;
   }
 
   const response = await fetch(`${API_URL}/api/ai/chat`, {
@@ -82,4 +93,5 @@ export async function streamAiReviewerResponse(
 
   if (!completed) throw new Error("The AI response ended unexpectedly. Please try again.");
   if (!receivedText) throw new Error("The AI service returned an empty response. Please try again.");
+  return null;
 }

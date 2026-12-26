@@ -56,7 +56,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { io, type Socket } from "socket.io-client";
 import { toast } from "sonner";
 import { BOUNDARY_KINDS, findService, getBoundaryLabel, type CloudId } from "@/lib/catalog";
-import { analyzeArchitecture, type AnalysisResult, type ProjectContext, type ArchGraph } from "@/lib/ruleEngine";
+import { requestArchitectureScoreFallback } from "@/lib/architectureScoring";
+import {
+  analyzeArchitecture,
+  withScoreResult,
+  type AnalysisResult,
+  type ProjectContext,
+  type ArchGraph,
+} from "@/lib/ruleEngine";
 import { buildArchGraphFromDiagram } from "@/lib/architectureGraph";
 import { computeAutoLayout } from "@/lib/autoLayout";
 import { normalizeBoundaryLayout, inflateRect, type DiagramNodeLike } from "@/lib/boundaryGeometry";
@@ -75,6 +82,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDesignerNavigation } from "@/lib/designerNavigation";
 import { CONNECTION_TYPES, connectionValidationError, inferConnectionType, normalizeConnectionType, type ConnectionType } from "@/lib/connectionSemantics";
 import { API_URL } from "@/lib/api";
+import { requestArchitectureReview, type ArchitectureReviewResponse } from "@/lib/architectureReview";
 
 const nodeTypes = { service: ServiceNode, boundary: BoundaryNode, text: TextNode };
 
@@ -83,7 +91,7 @@ const nextId = () => `n${++idCounter}_${Date.now().toString(36)}`;
 
 const NODE_W = 176;
 const NODE_H = 66;
-const GAP = 42;
+const GAP = 64;
 const MIN_REVIEW_W = 300;
 const CANVAS_NODE_Z_INDEX = 1;
 const PROBLEM_NODE_Z_INDEX = 2147483647;
@@ -106,22 +114,16 @@ const CANVAS_THEMES: Record<CanvasTheme, { canvas: string; grid: string; overlay
   },
 };
 
-// A compact, theme-safe palette makes nearby relationships distinguishable
-// without changing the established service/node colors.
-const CONNECTION_COLORS = [
-  "#2563eb",
-  "#0891b2",
-  "#059669",
-  "#d97706",
-  "#db2777",
-  "#7c3aed",
-  "#dc2626",
-  "#0f766e",
-  "#4f46e5",
-  "#c2410c",
-];
+const FLOW_COLORS = ["#0f9d8a", "#f97316", "#6366f1", "#e11d48", "#0891b2", "#16a34a"] as const;
 
-const connectionColor = (index: number) => CONNECTION_COLORS[index % CONNECTION_COLORS.length]!;
+function connectionColor(type: ConnectionType, edgeId: string) {
+  if (type === "Grants access") return "#0f766e";
+  const hash = [...edgeId].reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
+    0,
+  );
+  return FLOW_COLORS[hash % FLOW_COLORS.length] ?? FLOW_COLORS[0];
+}
 
 type RoutePoint = { x: number; y: number };
 type RouteObstacle = { x: number; y: number; width: number; height: number };
@@ -213,7 +215,7 @@ function routeLabelPlacement(points: RoutePoint[], label: string, labelLane = 0)
   const MIN_LABEL_GAP = 10;
   const MIN_RUNWAY = 18;
   if (points.length < 2) {
-    return { x: points[0]?.x ?? 0, y: points[0]?.y ?? 0, angle: 0, compact: true, tiny: true };
+    return { x: points[0]?.x ?? 0, y: points[0]?.y ?? 0, angle: 0 };
   }
   const segments = points.slice(1).map((point, index) => {
     const start = points[index]!;
@@ -258,7 +260,6 @@ function routeLabelPlacement(points: RoutePoint[], label: string, labelLane = 0)
   const distance = Math.max(minDistance, Math.min(maxDistance, midpointDistance + laneRank * laneStep));
   const ratio = segmentLength === 0 ? 0.5 : distance / segmentLength;
   let angle = segment.angle;
-  const isVertical = Math.abs(segment.point.x - segment.start.x) < Math.abs(segment.point.y - segment.start.y);
   // Keep the established orientation: vertical routes keep a vertical pill,
   // including compact labels. Only normalize the direction so text is never
   // rendered upside down.
@@ -268,9 +269,6 @@ function routeLabelPlacement(points: RoutePoint[], label: string, labelLane = 0)
     x: segmentStart.x + (segmentEnd.x - segmentStart.x) * ratio,
     y: segmentStart.y + (segmentEnd.y - segmentStart.y) * ratio,
     angle,
-    compact,
-    tiny,
-    isVertical,
   };
 }
 
@@ -284,16 +282,18 @@ function finalRouteAngle(points: RoutePoint[], target: RoutePoint) {
   return 0;
 }
 
-function RoutedEdge({ sourceX, sourceY, targetX, targetY, markerEnd, style, data, id, animated }: EdgeProps) {
+function RoutedEdge({ sourceX, sourceY, targetX, targetY, data, id }: EdgeProps) {
   const edgeData = data as { obstacles?: RouteObstacle[]; connectionType?: ConnectionType; labelLane?: number } | undefined;
   const obstacles = edgeData?.obstacles ?? [];
   const connectionType = normalizeConnectionType(edgeData?.connectionType);
   const connectionLabel = connectionType === "SQL / Database Connection" ? "Database" : connectionType;
+  const authorizationEdge = connectionType === "Grants access";
   const path = routePath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, obstacles);
   const endpoint = { x: targetX, y: targetY };
   const arrowAngle = finalRouteAngle(path, endpoint);
+  const svgPath = routeToSvgPath(path);
   const markerId = `archguard-arrow-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
-  const arrowColor = style?.stroke ?? "var(--primary)";
+  const arrowColor = connectionColor(connectionType, id);
   const labelPlacement = routeLabelPlacement(path, connectionLabel, edgeData?.labelLane);
   return (
     <>
@@ -313,14 +313,13 @@ function RoutedEdge({ sourceX, sourceY, targetX, targetY, markerEnd, style, data
       </defs>
       <BaseEdge
         id={id}
-        path={routeToSvgPath(path)}
+        path={svgPath}
         markerEnd={`url(#${markerId})`}
-        className={animated ? "animated" : undefined}
+        className={cn("archflow-dash", authorizationEdge && "archflow-auth-edge")}
         style={{
-          ...style,
           fill: "none",
           opacity: 1,
-          stroke: style?.stroke ?? "var(--primary)",
+          stroke: arrowColor,
           strokeWidth: 1.6,
           strokeLinecap: "round",
           strokeLinejoin: "round",
@@ -336,14 +335,7 @@ function RoutedEdge({ sourceX, sourceY, targetX, targetY, markerEnd, style, data
           }}
         >
           <div
-            className={cn(
-              "isolate whitespace-nowrap rounded border border-border bg-background text-muted-foreground shadow-sm",
-              labelPlacement.tiny
-                ? "px-0.5 py-0 text-[7px]"
-                : labelPlacement.compact
-                  ? "px-1 py-0.5 text-[8px]"
-                  : "px-1.5 py-0.5 text-[9px]",
-            )}
+            className={cn("edge-label isolate", authorizationEdge && "edge-label--authorization")}
             style={{ transform: `rotate(${labelPlacement.angle}deg)` }}
           >
             {connectionLabel}
@@ -452,7 +444,30 @@ function semanticTypeForEdge(edge: Pick<Edge, "source" | "target" | "data">, nod
   const targetData = target?.data as { serviceId?: string; cloud?: CloudId } | undefined;
   const sourceCaps = sourceData?.serviceId ? findService(sourceData.cloud || cloud, sourceData.serviceId)?.caps ?? [] : [];
   const targetCaps = targetData?.serviceId ? findService(targetData.cloud || cloud, targetData.serviceId)?.caps ?? [] : [];
-  return normalizeConnectionType((edge.data as { connectionType?: unknown } | undefined)?.connectionType, sourceCaps, targetCaps);
+  return normalizeConnectionType(
+    (edge.data as { connectionType?: unknown } | undefined)?.connectionType,
+    sourceCaps,
+    targetCaps,
+    sourceData?.serviceId,
+    targetData?.serviceId,
+  );
+}
+
+function normalizeCanvasEdges(edges: Edge[], nodes: Node[], cloud: CloudId): Edge[] {
+  return edges.map((edge) => ({
+    ...edge,
+    animated: false,
+    data: {
+      ...(edge.data ?? {}),
+      connectionType: semanticTypeForEdge(edge, nodes, cloud),
+      labelLane: edges.filter(
+        (candidate) =>
+          candidate.source === edge.source &&
+          candidate.target === edge.target &&
+          candidate.id < edge.id,
+      ).length,
+    },
+  }));
 }
 
 /** Finds the first free slot on a grid so click-added nodes never overlap. */
@@ -497,6 +512,8 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const designerNavigation = useDesignerNavigation();
+  const isDesktopViewport =
+    typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
   const { user } = useAuth();
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [collaborationConnected, setCollaborationConnected] = useState(false);
@@ -512,11 +529,15 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     return window.localStorage.getItem(CANVAS_LOCK_STORAGE_KEY) === "true";
   });
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [aiReview, setAiReview] = useState<ArchitectureReviewResponse | null>(null);
+  const [aiReviewLoading, setAiReviewLoading] = useState(false);
+  const [aiReviewError, setAiReviewError] = useState<string | null>(null);
   const [failureOpen, setFailureOpen] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [layoutDirection, setLayoutDirection] = useState<"LR" | "TB">("LR");
   const wrapper = useRef<HTMLDivElement>(null);
+  const aiReviewInFlight = useRef(false);
   const past = useRef<{ nodes: Node[]; edges: Edge[] }[]>([]);
   const future = useRef<{ nodes: Node[]; edges: Edge[] }[]>([]);
   const graphRef = useRef<{ nodes: Node[]; edges: Edge[] }>({ nodes: [], edges: [] });
@@ -653,14 +674,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     if (stored?.nodes?.length || stored?.edges?.length) {
       const restoredNodes = stored.nodes as Node[];
       commitNodes(restoredNodes);
-      setEdges((stored.edges as Edge[]).map((edge) => ({
-        ...edge,
-        data: {
-          ...(edge.data ?? {}),
-          connectionType: semanticTypeForEdge(edge, restoredNodes, ctx.cloud),
-          labelLane: (stored.edges as Edge[]).filter((candidate) => candidate.source === edge.source && candidate.target === edge.target && candidate.id < edge.id).length,
-        },
-      })));
+      setEdges(normalizeCanvasEdges(stored.edges as Edge[], restoredNodes, ctx.cloud));
       setTimeout(() => fitView({ padding: 0.2 }), 80);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -736,7 +750,10 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
       setCollaborationConnected(false);
     });
     socket.on("workspace:presence", (members: Collaborator[]) => {
-      setCollaborators(Array.isArray(members) ? members : []);
+      const uniqueMembers = new Map(
+        (Array.isArray(members) ? members : []).map((member) => [member.id, member]),
+      );
+      setCollaborators([...uniqueMembers.values()]);
     });
     socket.on("workspace:revoked", (event: { message?: string }) => {
       collaborationReady.current = false;
@@ -750,7 +767,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
       setCollaborationConnected(true);
       applyingRemoteUpdate.current = true;
       commitNodes(state.graph.nodes);
-      setEdges(state.graph.edges);
+      setEdges(normalizeCanvasEdges(state.graph.edges, state.graph.nodes, ctx.cloud));
     };
     socket.on("workspace:state", applyRemoteGraph);
     socket.on("workspace:update", applyRemoteGraph);
@@ -763,7 +780,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
       setCollaborationConnected(false);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, workspaceId, collaborationInviteToken, apiUrl]);
+  }, [user?.id, workspaceId, collaborationInviteToken, apiUrl, ctx.cloud]);
 
   useEffect(() => {
     const socket = collaborationSocket.current;
@@ -929,6 +946,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
         return;
       }
 
+      const category = findService(ctx.cloud, payload.id)?.category ?? "Unclassified";
       commitNodes((nds) => {
         const position = findFreeSlot(nds, {
           x: Math.round(originX),
@@ -940,7 +958,12 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
             id: nextId(),
             type: "service",
             position,
-            data: { serviceId: payload.id, cloud: ctx.cloud as CloudId, label: payload.label },
+            data: {
+              serviceId: payload.id,
+              cloud: ctx.cloud as CloudId,
+              label: payload.label,
+              category,
+            },
           } as Node,
         ];
       });
@@ -1042,9 +1065,13 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
             height: Number(node.style?.height ?? NODE_H),
           }));
 
+        const usedSourceHandles = new Set(edges.filter((edge) => edge.source === srcId).map((edge) => edge.sourceHandle));
+        const usedTargetHandles = new Set(edges.filter((edge) => edge.target === tgtId).map((edge) => edge.targetHandle));
+        const availableSourceCandidates = sourceCandidates.filter((handle) => !usedSourceHandles.has(handle));
+        const availableTargetCandidates = targetCandidates.filter((handle) => !usedTargetHandles.has(handle));
         let best: { s?: string; t?: string; d?: number } = { d: Infinity };
-        for (const sHc of sourceCandidates) {
-          for (const tHc of targetCandidates) {
+        for (const sHc of availableSourceCandidates.length ? availableSourceCandidates : sourceCandidates) {
+          for (const tHc of availableTargetCandidates.length ? availableTargetCandidates : targetCandidates) {
             const p1 = handlePoint(src, sHc);
             const p2 = handlePoint(tgt, tHc);
             const route = routePath(p1, p2, obstacles);
@@ -1071,10 +1098,6 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
       const targetNode = nodes.find((node) => node.id === params.target);
       const sourceData = sourceNode?.data as { serviceId?: string; cloud?: CloudId } | undefined;
       const targetData = targetNode?.data as { serviceId?: string; cloud?: CloudId } | undefined;
-      const defaultConnectionType = inferConnectionType(
-        sourceData?.serviceId ? findService(sourceData.cloud || ctx.cloud, sourceData.serviceId)?.caps ?? [] : [],
-        targetData?.serviceId ? findService(targetData.cloud || ctx.cloud, targetData.serviceId)?.caps ?? [] : [],
-      );
       const sourceCaps = sourceData?.serviceId ? findService(sourceData.cloud || ctx.cloud, sourceData.serviceId)?.caps ?? [] : [];
       const targetCaps = targetData?.serviceId ? findService(targetData.cloud || ctx.cloud, targetData.serviceId)?.caps ?? [] : [];
       const validationError = connectionValidationError(sourceCaps, targetCaps);
@@ -1082,7 +1105,13 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
         toast.error("Connection not recommended", { description: validationError });
         return;
       }
-      const newEdgeId = params.id ?? nextId();
+      const defaultConnectionType = inferConnectionType(
+        sourceCaps,
+        targetCaps,
+        sourceData?.serviceId,
+        targetData?.serviceId,
+      );
+      const newEdgeId = nextId();
       setEdges((eds) =>
         addEdge(
           {
@@ -1102,17 +1131,16 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
                   height: Number(node.style?.height ?? NODE_H),
                 })),
             },
-            animated: true,
             zIndex: 1,
-            style: { stroke: connectionColor(eds.length) },
-            markerEnd: { type: MarkerType.ArrowClosed, color: connectionColor(eds.length), width: 12, height: 12 },
+            style: { stroke: connectionColor(defaultConnectionType, newEdgeId) },
+            markerEnd: { type: MarkerType.ArrowClosed, color: connectionColor(defaultConnectionType, newEdgeId), width: 12, height: 12 },
           },
           eds,
         ),
       );
       setSelectedEdgeId(newEdgeId);
     },
-    [ctx.cloud, isLocked, setEdges, snapshot, nodes],
+    [ctx.cloud, edges, isLocked, setEdges, snapshot, nodes],
   );
 
   const onDrop = useCallback(
@@ -1145,13 +1173,19 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
         return;
       }
 
+      const category = findService(ctx.cloud, payload.id)?.category ?? "Unclassified";
       commitNodes((nds) => [
         ...nds,
         {
           id: nextId(),
           type: "service",
           position,
-          data: { serviceId: payload.id, cloud: ctx.cloud as CloudId, label: payload.label },
+          data: {
+            serviceId: payload.id,
+            cloud: ctx.cloud as CloudId,
+            label: payload.label,
+            category,
+          },
         } as Node,
       ]);
       const vp2 = getViewport();
@@ -1229,6 +1263,8 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     }),
     [ctx, edges, nodes],
   );
+  const architectureSignatureRef = useRef(architectureSignature);
+  architectureSignatureRef.current = architectureSignature;
 
   const applyAnalysis = useCallback((graph: ArchGraph) => {
     const analysis = analyzeArchitecture(graph, ctx);
@@ -1257,7 +1293,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [architectureSignature]);
 
-  const runReview = () => {
+  const runReview = async () => {
     if (nodes.filter((n) => n.type === "service").length === 0) {
       toast.error("Architecture is empty", {
         description: "Add at least one component to the canvas before reviewing your architecture.",
@@ -1265,14 +1301,83 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
       });
       return;
     }
+    if (aiReviewInFlight.current) return;
+
     const graph = buildGraph();
     const analysis = applyAnalysis(graph);
+    if (analysis.scoreFallbackNeeded) {
+      const requestedSignature = architectureSignature;
+      void requestArchitectureScoreFallback(graph, ctx, analysis)
+        .then((score) => {
+          if (architectureSignatureRef.current !== requestedSignature) return;
+          setResult((current) =>
+            current?.evaluatedAt === analysis.evaluatedAt
+              ? withScoreResult(current, score)
+              : current,
+          );
+        })
+        .catch((error: unknown) => {
+          if (architectureSignatureRef.current !== requestedSignature) return;
+          const message = error instanceof Error
+            ? error.message
+            : "The deterministic score remains available.";
+          console.error("Architecture score fallback failed:", error);
+          toast.error("Gemini scoring fallback failed", {
+            description: message,
+          });
+        });
+    }
     saveReview(ctx, {
       nodes: graph.nodes as unknown[],
       edges: graph.edges as unknown[],
     }, analysis);
     setIsReviewPanelOpen(true);
-    toast.success(`Review complete — ${analysis.overall}/100 · ${analysis.maturity}`);
+    toast.success(`Rule-engine score — ${analysis.overall}/100 · ${analysis.maturity}`);
+
+    const reviewPayload = {
+      graph: {
+        ...graph,
+        provider: ctx.cloud,
+        boundaries: nodes
+          .filter((node) => node.type === "boundary")
+          .map((node) => {
+            const data = node.data as { kind?: string; label?: string };
+            return {
+              id: node.id,
+              kind: data.kind || "unknown",
+              label: data.label || "",
+            };
+          }),
+      },
+      context: {
+        name: ctx.name,
+        cloud: ctx.cloud,
+        pattern: ctx.pattern,
+        scale: ctx.scale,
+        industry: ctx.industry,
+        priority: ctx.priority,
+        traffic: ctx.traffic,
+        availability: ctx.availability,
+        consistency: ctx.consistency,
+        latency: ctx.latency,
+      },
+    };
+
+    aiReviewInFlight.current = true;
+    setAiReviewLoading(true);
+    setAiReviewError(null);
+    try {
+      setAiReview(await requestArchitectureReview(reviewPayload));
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : "The AI service could not complete the architecture review. Please retry.";
+      setAiReviewError(message);
+      toast.error("AI architecture review failed", { description: message });
+    } finally {
+      aiReviewInFlight.current = false;
+      setAiReviewLoading(false);
+    }
   };
 
   const selectedEdge = selectedEdgeId ? edges.find((edge) => edge.id === selectedEdgeId) : undefined;
@@ -1424,8 +1529,10 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
       let bestScore = Infinity;
       let finalSrc = sourceHandles[0]!;
       let finalTgt = targetHandles[0]!;
-      for (const sourceHandle of sourceHandles) {
-        for (const targetHandle of targetHandles) {
+      const availableSourceHandles = sourceHandles.filter((handle) => !handleUsage.has(`${srcId}-${handle}`));
+      const availableTargetHandles = targetHandles.filter((handle) => !handleUsage.has(`${tgtId}-${handle}`));
+      for (const sourceHandle of availableSourceHandles.length ? availableSourceHandles : sourceHandles) {
+        for (const targetHandle of availableTargetHandles.length ? availableTargetHandles : targetHandles) {
           const sourcePoint = handlePoint(srcPos, sourceHandle);
           const targetPoint = handlePoint(tgtPos, targetHandle);
           const route = routePath(sourcePoint, targetPoint, obstacles);
@@ -1456,24 +1563,28 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     };
 
     setEdges(
-      flowEdges.map((e, i) => ({
-        id: `auto-${i}-${e.source}-${e.target}`,
-        source: e.source,
-        target: e.target,
-        ...pickHandlesForIds(e.source, e.target),
-        type: "routed",
-        data: {
-          connectionType: semanticTypeForEdge(e, newNodes, ctx.cloud),
-          labelLane: flowEdges.slice(0, i).filter((candidate) => candidate.source === e.source && candidate.target === e.target).length,
-          obstacles: newNodes
-            .filter((node) => node.type === "service" && node.id !== e.source && node.id !== e.target)
-            .map((node) => ({ x: node.position.x, y: node.position.y, width: NODE_W, height: NODE_H })),
-        },
-        animated: true,
-        zIndex: 1,
-        style: { stroke: connectionColor(i) },
-        markerEnd: { type: MarkerType.ArrowClosed, color: connectionColor(i), width: 12, height: 12 },
-      })),
+      flowEdges.map((e, i) => {
+        const id = `auto-${i}-${e.source}-${e.target}`;
+        const connectionType = semanticTypeForEdge(e, newNodes, ctx.cloud);
+        const color = connectionColor(connectionType, id);
+        return {
+          id,
+          source: e.source,
+          target: e.target,
+          ...pickHandlesForIds(e.source, e.target),
+          type: "routed",
+          data: {
+            connectionType,
+            labelLane: flowEdges.slice(0, i).filter((candidate) => candidate.source === e.source && candidate.target === e.target).length,
+            obstacles: newNodes
+              .filter((node) => node.type === "service" && node.id !== e.source && node.id !== e.target)
+              .map((node) => ({ x: node.position.x, y: node.position.y, width: NODE_W, height: NODE_H })),
+          },
+          zIndex: 1,
+          style: { stroke: color },
+          markerEnd: { type: MarkerType.ArrowClosed, color, width: 12, height: 12 },
+        };
+      }),
     );
 
     setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 80);
@@ -1740,10 +1851,18 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
             size="icon"
             className="size-8 shrink-0"
             onClick={designerNavigation.toggle}
-            aria-label={designerNavigation.open ? "Close navigation" : "Open navigation"}
+            aria-label={
+              designerNavigation.open
+                ? isDesktopViewport ? "Collapse sidebar" : "Close navigation"
+                : isDesktopViewport ? "Expand sidebar" : "Open navigation"
+            }
             aria-controls="archguard-sidebar"
             aria-expanded={designerNavigation.open}
-            title={designerNavigation.open ? "Close navigation" : "Open navigation"}
+            title={
+              designerNavigation.open
+                ? isDesktopViewport ? "Collapse sidebar" : "Close navigation"
+                : isDesktopViewport ? "Expand sidebar" : "Open navigation"
+            }
           >
             {designerNavigation.open
               ? <ChevronLeft className="size-4" />
@@ -1752,8 +1871,8 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
         )}
         <div className="designer-project-meta min-w-0 flex-1">
           <h1 className="designer-project-title whitespace-nowrap text-sm font-semibold tracking-tight">{ctx.name}</h1>
-          <div className="mt-0.5 flex items-center gap-1.5">
-            <Badge variant="outline" className="designer-project-badge min-w-0 max-w-full whitespace-nowrap h-5 border-primary/30 text-[10px] text-primary">
+          <div className="designer-project-meta-row mt-0.5 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
+            <Badge variant="outline" className="designer-project-badge min-w-0 max-w-full flex-1 truncate whitespace-nowrap h-5 border-primary/30 text-[10px] text-primary">
               {ctx.cloud.toUpperCase()} • {ctx.pattern} • {ctx.scale} • {ctx.industry}
             </Badge>
             {!collaborationInviteToken && (
@@ -1766,9 +1885,9 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
               </button>
             )}
             {ctx.workspaceId ? (
-              <span title={collaborationConnected ? collaborators.map((member) => `${member.name} (${member.role})`).join(", ") : "Connecting to collaboration"} className={cn("hidden items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] sm:inline-flex", collaborationConnected ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
+              <span title={collaborationConnected ? collaborators.map((member) => `${member.name} (${member.role})`).join(", ") : "Connecting to collaboration"} className={cn("designer-collaboration-capsule hidden shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] sm:inline-flex", collaborationConnected ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
                 <span className={cn("size-1.5 rounded-full", collaborationConnected ? "bg-emerald-500" : "bg-muted-foreground/50")} />
-                {collaborators.length || 1} editing
+                {collaborationConnected ? `${collaborators.length} editing` : "Connecting…"}
               </span>
             ) : null}
           </div>
@@ -1838,7 +1957,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
             <Download className="size-4" /><span className="designer-action-label">Export</span>
           </Button>
           {!collaborationInviteToken && (
-            <Button variant="ghost" size="sm" className="designer-icon-action" onClick={onNewProject} disabled={isLocked}>
+            <Button variant="ghost" size="sm" className="designer-icon-action" onClick={onNewProject} disabled={isLocked} title="Start a new architecture">
               <FilePlus2 className="size-4" /><span className="designer-action-label">New</span>
             </Button>
           )}
@@ -1851,7 +1970,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
           >
             <ZapOff className="size-4" /><span className="designer-action-label">Simulate Failure</span>
           </Button>
-          <Button size="sm" className="designer-icon-action designer-review-action" onClick={() => (isReviewPanelOpen ? setIsReviewPanelOpen(false) : runReview())}>
+          <Button size="sm" className="designer-icon-action designer-review-action" onClick={() => (isReviewPanelOpen ? setIsReviewPanelOpen(false) : runReview())} title="Review architecture">
             <Sparkles className="size-4" /><span className="designer-action-label">Review Architecture</span>
           </Button>
         </div>
@@ -2046,6 +2165,9 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
 
         <ReviewPanel
           result={result}
+          aiReview={aiReview}
+          aiReviewLoading={aiReviewLoading}
+          aiReviewError={aiReviewError}
           ctx={ctx}
           graph={activeGraph}
           cost={cost}
@@ -2057,6 +2179,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
           onFocusLibrary={() => setLibCollapsed(false)}
           onToggle={() => setIsReviewPanelOpen((open) => !open)}
           onRun={runReview}
+          onRetry={runReview}
           onScoreTabClick={runReview}
         />
 
