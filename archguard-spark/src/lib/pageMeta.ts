@@ -36,9 +36,9 @@ export const PAGE_META: Record<string, PageMeta> = {
   templates: {
     title: "Architecture Templates — ArchGuard AI",
     description:
-      "Start from a reviewed reference architecture for microservices, serverless, event-driven and regulated workloads.",
+      "Create editable AWS, Azure and GCP starter architectures that open directly in Architecture Designer.",
     heading: "Templates",
-    subtitle: "Reference architectures that already satisfy the core rule set",
+    subtitle: "Starter architectures ready to customize and review",
     items: [
       { title: "Three-Tier Web Application", detail: "ALB → ECS → RDS Multi-AZ → S3", badge: "AWS" },
       { title: "Event-Driven Microservices", detail: "API Gateway → Services → SQS/SNS → DynamoDB", badge: "AWS" },

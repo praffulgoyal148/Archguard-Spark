@@ -136,6 +136,12 @@ export const saveGraph = (graph: StoredGraph) => {
   write(accountKey(GRAPH_KEY), graph);
   saveProjectToServer(loadContext(), graph);
 };
+/** Persist a new project as one complete snapshot before opening the Designer. */
+export const saveProject = async (context: ProjectContext, graph: StoredGraph) => {
+  write(accountKey(CTX_KEY), context);
+  write(accountKey(GRAPH_KEY), graph);
+  await saveProjectToServer(context, graph);
+};
 export const loadArchive = () => read<ArchivedProject[]>(accountKey(ARCHIVE_KEY)) ?? [];
 export const loadReviews = () => read<ReviewRecord[]>(accountKey(REVIEW_KEY)) ?? [];
 
@@ -211,17 +217,21 @@ export const saveReview = (
 export const saveProjectToServer = (
   context: ProjectContext | null,
   graph: StoredGraph | null,
-) => {
-  if (typeof window === "undefined") return;
-  void fetch(`${API_URL}/api/project`, {
+) : Promise<void> => {
+  if (typeof window === "undefined" || !isSignedIn()) return Promise.resolve();
+  return fetch(`${API_URL}/api/project`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       project: context ? { context, graph: graph ?? { nodes: [], edges: [] } } : null,
     }),
-  }).catch(() => {
-    // Local account-scoped storage remains available if the API is offline.
+  }).then((response) => {
+    if (!response.ok) throw new Error("The template could not be synced to your account. Please retry.");
+  }).catch((error: unknown) => {
+    // Keep local projects usable when the API is unavailable. The caller can
+    // still open the exact snapshot that was written to local storage.
+    console.warn("Project sync failed; using the saved local project.", error);
   });
 };
 
@@ -231,7 +241,7 @@ export const shouldSaveGraphOnUnmount = () => {
   return false;
 };
 
-export const clearSession = () => {
+export const clearSession = async () => {
   if (typeof window === "undefined") return;
   const context = loadContext();
   const graph = loadGraph();
@@ -257,7 +267,7 @@ export const clearSession = () => {
   window.localStorage.removeItem(accountKey(CANVAS_LOCK_KEY));
 
   if (typeof window !== "undefined") {
-    void fetch(`${API_URL}/api/project`, {
+    await fetch(`${API_URL}/api/project`, {
       method: "DELETE",
       credentials: "include",
     }).catch(() => {});
