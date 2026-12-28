@@ -12,6 +12,8 @@ export interface DiagramNodeLike {
       }
     | undefined;
   data?: Record<string, unknown> | undefined;
+  hidden?: boolean | undefined;
+  zIndex?: number | undefined;
 }
 
 export interface PlacementService {
@@ -37,12 +39,14 @@ export const NODE_H = 66;
 export const BOUNDARY_W = 380;
 export const BOUNDARY_H = 240;
 
-const NODE_GUARD = 14;
-const BOUNDARY_OUTER_GAP = 26;
-const BOUNDARY_TOP_GAP = 34;
-const BOUNDARY_SIDE_GAP = 28;
-const BOUNDARY_MIN_W = 180;
-const BOUNDARY_MIN_H = 120;
+const BOUNDARY_PADDING = 24;
+const BOUNDARY_LABEL_SPACE = 18;
+const BOUNDARY_MIN_W = 160;
+const BOUNDARY_MIN_H = 80;
+const NEST_INSET = 8;
+const MAX_RECT_SIZE = 100_000;
+const MIN_COORDINATE = -1_000_000;
+const MAX_COORDINATE = 1_000_000;
 
 const BOUNDARY_DEPTH: Record<string, number> = {
   region: 0,
@@ -72,45 +76,55 @@ export function getBoundaryKind(node: DiagramNodeLike): BoundaryKind | undefined
   return (node.data as { kind?: BoundaryKind } | undefined)?.kind;
 }
 
+function finiteDimension(value: number | string | undefined, fallback: number): number {
+  const numeric = Number(value ?? fallback);
+  return Number.isFinite(numeric) && numeric > 0 ? Math.min(numeric, MAX_RECT_SIZE) : fallback;
+}
+
+function safeCoordinate(value: number): number {
+  return Number.isFinite(value) ? Math.max(MIN_COORDINATE, Math.min(MAX_COORDINATE, value)) : 0;
+}
+
 function sizeOf(node: DiagramNodeLike) {
-  const width = Number(node.style?.width ?? (isBoundaryNode(node) ? BOUNDARY_W : NODE_W));
-  const height = Number(node.style?.height ?? (isBoundaryNode(node) ? BOUNDARY_H : NODE_H));
   return {
-    width: Number.isFinite(width) && width > 0 ? width : isBoundaryNode(node) ? BOUNDARY_W : NODE_W,
-    height: Number.isFinite(height) && height > 0 ? height : isBoundaryNode(node) ? BOUNDARY_H : NODE_H,
+    width: finiteDimension(node.style?.width, isBoundaryNode(node) ? BOUNDARY_W : NODE_W),
+    height: finiteDimension(node.style?.height, isBoundaryNode(node) ? BOUNDARY_H : NODE_H),
   };
 }
 
 export function rectForNode(node: DiagramNodeLike): Rect {
   const size = sizeOf(node);
   return {
-    x: node.position.x,
-    y: node.position.y,
+    x: safeCoordinate(node.position?.x ?? 0),
+    y: safeCoordinate(node.position?.y ?? 0),
     width: size.width,
     height: size.height,
   };
 }
 
 export function inflateRect(rect: Rect, pad: number): Rect {
+  const safePad = Number.isFinite(pad) ? Math.max(0, Math.min(MAX_RECT_SIZE, pad)) : 0;
   return {
-    x: rect.x - pad,
-    y: rect.y - pad,
-    width: rect.width + pad * 2,
-    height: rect.height + pad * 2,
+    x: safeCoordinate(rect.x - safePad),
+    y: safeCoordinate(rect.y - safePad),
+    width: Math.min(MAX_RECT_SIZE, rect.width + safePad * 2),
+    height: Math.min(MAX_RECT_SIZE, rect.height + safePad * 2),
   };
 }
 
 export function inflateRectXY(rect: Rect, padX: number, padY: number): Rect {
+  const xPad = Number.isFinite(padX) ? Math.max(0, padX) : 0;
+  const yPad = Number.isFinite(padY) ? Math.max(0, padY) : 0;
   return {
-    x: rect.x - padX,
-    y: rect.y - padY,
-    width: rect.width + padX * 2,
-    height: rect.height + padY * 2,
+    x: safeCoordinate(rect.x - xPad),
+    y: safeCoordinate(rect.y - yPad),
+    width: Math.min(MAX_RECT_SIZE, rect.width + xPad * 2),
+    height: Math.min(MAX_RECT_SIZE, rect.height + yPad * 2),
   };
 }
 
 export function moveRect(rect: Rect, dx: number, dy: number): Rect {
-  return { ...rect, x: rect.x + dx, y: rect.y + dy };
+  return { ...rect, x: safeCoordinate(rect.x + dx), y: safeCoordinate(rect.y + dy) };
 }
 
 export function rectIntersects(a: Rect, b: Rect): boolean {
@@ -127,10 +141,7 @@ export function rectContainsRect(outer: Rect, inner: Rect): boolean {
 }
 
 export function rectCenter(rect: Rect) {
-  return {
-    x: rect.x + rect.width / 2,
-    y: rect.y + rect.height / 2,
-  };
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
 export function unionRect(rects: Rect[]): Rect | null {
@@ -148,60 +159,27 @@ export function unionRect(rects: Rect[]): Rect | null {
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
-function boundaryPadding(kind?: BoundaryKind) {
-  switch (kind) {
-    case "region":
-    case "vpc":
-      return { top: BOUNDARY_TOP_GAP + 4, right: BOUNDARY_SIDE_GAP + 6, bottom: BOUNDARY_SIDE_GAP + 6, left: BOUNDARY_SIDE_GAP + 6 };
-    case "az":
-      return { top: BOUNDARY_TOP_GAP, right: BOUNDARY_SIDE_GAP, bottom: BOUNDARY_SIDE_GAP, left: BOUNDARY_SIDE_GAP };
-    case "security-boundary":
-    case "security-zone":
-      return { top: BOUNDARY_TOP_GAP - 2, right: BOUNDARY_SIDE_GAP, bottom: BOUNDARY_SIDE_GAP, left: BOUNDARY_SIDE_GAP };
-    case "public-subnet":
-    case "private-subnet":
-    case "database-layer":
-    case "k8s":
-    case "service-group":
-    case "service-boundary":
-    default:
-      return { top: BOUNDARY_TOP_GAP - 4, right: BOUNDARY_SIDE_GAP - 2, bottom: BOUNDARY_SIDE_GAP - 2, left: BOUNDARY_SIDE_GAP - 2 };
-  }
-}
-
-function fitBoundaryRect(boundary: DiagramNodeLike, members: Rect[]) {
-  const current = rectForNode(boundary);
-  const kind = getBoundaryKind(boundary);
-  const union = unionRect(members);
-  if (!union) return current;
-  const pad = boundaryPadding(kind);
+function insetRect(rect: Rect, inset: number): Rect {
   return {
-    x: Math.round(union.x - pad.left),
-    y: Math.round(union.y - pad.top),
-    width: Math.round(Math.max(BOUNDARY_MIN_W, union.width + pad.left + pad.right)),
-    height: Math.round(Math.max(BOUNDARY_MIN_H, union.height + pad.top + pad.bottom)),
+    x: rect.x + inset,
+    y: rect.y + inset,
+    width: Math.max(0, rect.width - inset * 2),
+    height: Math.max(0, rect.height - inset * 2),
   };
 }
 
-function pushRectOutOfObstacle(rect: Rect, obstacle: Rect, gap = NODE_GUARD): Rect {
-  const expanded = inflateRect(obstacle, gap);
-  if (!rectIntersects(rect, expanded)) return rect;
-
-  const center = rectCenter(rect);
-  const obstacleCenter = rectCenter(expanded);
-  const left = expanded.x - (rect.x + rect.width);
-  const right = expanded.x + expanded.width - rect.x;
-  const up = expanded.y - (rect.y + rect.height);
-  const down = expanded.y + expanded.height - rect.y;
-
-  const horizontal = Math.abs(center.x - obstacleCenter.x) >= Math.abs(center.y - obstacleCenter.y);
-  if (horizontal) {
-    const dx = center.x < obstacleCenter.x ? left : right;
-    return moveRect(rect, dx, 0);
-  }
-
-  const dy = center.y < obstacleCenter.y ? up : down;
-  return moveRect(rect, 0, dy);
+function fitBoundaryRect(members: Rect[]): Rect | null {
+  const union = unionRect(members);
+  if (!union) return null;
+  return {
+    x: safeCoordinate(Math.round(union.x - BOUNDARY_PADDING)),
+    y: safeCoordinate(Math.round(union.y - BOUNDARY_PADDING - BOUNDARY_LABEL_SPACE)),
+    width: Math.min(MAX_RECT_SIZE, Math.max(BOUNDARY_MIN_W, Math.round(union.width + BOUNDARY_PADDING * 2))),
+    height: Math.min(
+      MAX_RECT_SIZE,
+      Math.max(BOUNDARY_MIN_H, Math.round(union.height + BOUNDARY_PADDING * 2 + BOUNDARY_LABEL_SPACE)),
+    ),
+  };
 }
 
 function nodeKind(node: DiagramNodeLike): string {
@@ -209,168 +187,187 @@ function nodeKind(node: DiagramNodeLike): string {
   return String((node.data as { kind?: string } | undefined)?.kind ?? node.type ?? "");
 }
 
-function resolveServicePlacement(
-  boundary: BoundaryKind,
-  node: DiagramNodeLike,
-  opts: BoundaryGeometryOptions,
-) {
-  const svc = opts.resolveService(node);
-  if (!svc) return "Allowed" as const;
-  return classifyBoundaryPlacement(boundary, { id: svc.id, category: svc.category, caps: svc.caps }, opts.cloud);
+function resolveServicePlacement(boundary: BoundaryKind, node: DiagramNodeLike, opts: BoundaryGeometryOptions) {
+  const service = opts.resolveService(node);
+  if (!service) return "Allowed" as const;
+  return classifyBoundaryPlacement(boundary, service, opts.cloud);
 }
 
-function isValidBoundaryMember(boundary: BoundaryKind, node: DiagramNodeLike, opts: BoundaryGeometryOptions) {
-  return node.type !== "boundary" && node.type !== "text" && resolveServicePlacement(boundary, node, opts) === "Recommended";
+function isContainedBy(boundary: DiagramNodeLike, node: DiagramNodeLike, inset = 0): boolean {
+  return rectContainsRect(insetRect(rectForNode(boundary), inset), rectForNode(node));
 }
 
-function containsWithTolerance(outer: Rect, inner: Rect, tolerance = 2) {
-  return (
-    outer.x <= inner.x + tolerance &&
-    outer.y <= inner.y + tolerance &&
-    outer.x + outer.width >= inner.x + inner.width - tolerance &&
-    outer.y + outer.height >= inner.y + inner.height - tolerance
+function fitOneBoundary<T extends DiagramNodeLike>(boundary: T, nodes: T[]) {
+  const kind = getBoundaryKind(boundary);
+  if (!kind) return false;
+
+  const serviceMembers = nodes.filter((node) =>
+    node.id !== boundary.id &&
+    node.type !== "boundary" &&
+    node.type !== "text" &&
+    isContainedBy(boundary, node),
   );
-}
 
-/** Resolve overlaps without moving valid boundary children out of their group. */
-function resolveLayoutCollisions<T extends DiagramNodeLike>(nodes: T[], opts: BoundaryGeometryOptions): T[] {
-  const next = nodes as DiagramNodeLike[];
-  for (let pass = 0; pass < 4; pass++) {
-    let moved = false;
-    const boundaries = next.filter(isBoundaryNode);
-    const services = next.filter((node) => node.type !== "boundary" && node.type !== "text");
+  const childBoundaries = nodes.filter((node) => {
+    if (node.type !== "boundary" || node.id === boundary.id || node.hidden) return false;
+    const childKind = getBoundaryKind(node);
+    return Boolean(
+      childKind &&
+      boundaryDepth(childKind) > boundaryDepth(kind) &&
+      canNestBoundary(kind, childKind) &&
+      isContainedBy(boundary, node, NEST_INSET),
+    );
+  });
 
-    // Keep unrelated services outside boundaries and keep sibling boundaries
-    // separated. Nested boundaries are allowed only when the parent fully
-    // contains the child and the nesting is semantically valid.
-    for (let i = 0; i < boundaries.length; i++) {
-      const outer = boundaries[i]!;
-      const outerRect = rectForNode(outer);
-      const outerKind = getBoundaryKind(outer);
-      if (!outerKind) continue;
-
-      for (const service of services) {
-        if (isValidBoundaryMember(outerKind, service, opts)) continue;
-        const serviceRect = inflateRect(rectForNode(service), NODE_GUARD);
-        if (!rectIntersects(serviceRect, outerRect)) continue;
-        const pushed = pushRectOutOfObstacle(serviceRect, outerRect, BOUNDARY_OUTER_GAP);
-        service.position.x = Math.round(pushed.x + NODE_GUARD);
-        service.position.y = Math.round(pushed.y + NODE_GUARD);
-        moved = true;
-      }
-
-      for (let j = i + 1; j < boundaries.length; j++) {
-        const inner = boundaries[j]!;
-        const innerKind = getBoundaryKind(inner);
-        if (!innerKind || canNestBoundary(outerKind, innerKind)) {
-          if (innerKind && containsWithTolerance(outerRect, rectForNode(inner))) continue;
-        }
-        const innerRect = rectForNode(inner);
-        if (!rectIntersects(inflateRect(outerRect, NODE_GUARD), innerRect)) continue;
-        const pushed = pushRectOutOfObstacle(innerRect, outerRect, BOUNDARY_OUTER_GAP);
-        inner.position.x = Math.round(pushed.x);
-        inner.position.y = Math.round(pushed.y);
-        moved = true;
-      }
-    }
-
-    // Resolve service collisions by moving the later node the shortest
-    // available direction. Boundary fitting on the next pass then follows the
-    // moved child rather than leaving a stale oversized container.
-    for (let i = 0; i < services.length; i++) {
-      const first = services[i]!;
-      const firstRect = inflateRect(rectForNode(first), NODE_GUARD);
-      for (let j = i + 1; j < services.length; j++) {
-        const second = services[j]!;
-        const secondRect = inflateRect(rectForNode(second), NODE_GUARD);
-        if (!rectIntersects(firstRect, secondRect)) continue;
-        const pushed = pushRectOutOfObstacle(secondRect, firstRect, NODE_GUARD);
-        second.position.x = Math.round(pushed.x + NODE_GUARD);
-        second.position.y = Math.round(pushed.y + NODE_GUARD);
-        moved = true;
-      }
-    }
-
-    if (!moved) break;
+  const members = [
+    ...serviceMembers.map(rectForNode),
+    ...childBoundaries.map((child) => inflateRect(rectForNode(child), NEST_INSET)),
+  ];
+  const fitted = fitBoundaryRect(members);
+  if (!fitted) {
+    boundary.hidden = true;
+    return false;
   }
-  return next as T[];
+
+  boundary.hidden = false;
+  boundary.position.x = fitted.x;
+  boundary.position.y = fitted.y;
+  boundary.style = { ...(boundary.style ?? {}), width: fitted.width, height: fitted.height };
+  return true;
 }
 
+function moveContainedGroup<T extends DiagramNodeLike>(boundary: T, nodes: T[], dx: number, dy: number) {
+  const boundaryRect = rectForNode(boundary);
+  for (const node of nodes) {
+    if (node.id === boundary.id || !isContainedBy(boundary, node)) continue;
+    node.position.x = safeCoordinate(node.position.x + dx);
+    node.position.y = safeCoordinate(node.position.y + dy);
+  }
+  boundary.position.x = safeCoordinate(boundary.position.x + dx);
+  boundary.position.y = safeCoordinate(boundary.position.y + dy);
+  return boundaryRect;
+}
+
+function resolveSiblingOverlaps<T extends DiagramNodeLike>(nodes: T[]) {
+  const boundaries = nodes
+    .filter((node) => node.type === "boundary" && !node.hidden)
+    .sort((a, b) => boundaryDepth(nodeKind(a)) - boundaryDepth(nodeKind(b)));
+
+  for (let i = 0; i < boundaries.length; i++) {
+    const first = boundaries[i]!;
+    const firstKind = getBoundaryKind(first);
+    if (!firstKind) continue;
+    for (let j = i + 1; j < boundaries.length; j++) {
+      const later = boundaries[j]!;
+      const laterKind = getBoundaryKind(later);
+      if (!laterKind || boundaryDepth(firstKind) !== boundaryDepth(laterKind)) continue;
+      if (canNestBoundary(firstKind, laterKind) && isContainedBy(first, later, NEST_INSET)) continue;
+      if (canNestBoundary(laterKind, firstKind) && isContainedBy(later, first, NEST_INSET)) continue;
+
+      const firstRect = rectForNode(first);
+      const laterRect = rectForNode(later);
+      if (!rectIntersects(firstRect, laterRect)) continue;
+      const requiredShift = firstRect.x + firstRect.width - laterRect.x + 12;
+      const snappedShift = Math.ceil(Math.max(12, requiredShift) / 12) * 12;
+      moveContainedGroup(later, nodes, snappedShift, 0);
+    }
+  }
+}
+
+export interface BoundaryPlacementIssue {
+  boundaryId: string;
+  boundaryKind: BoundaryKind;
+  serviceId: string;
+  message: string;
+}
+
+export function validateBoundaryPlacements(
+  nodes: DiagramNodeLike[],
+  opts: BoundaryGeometryOptions,
+): BoundaryPlacementIssue[] {
+  const issues: BoundaryPlacementIssue[] = [];
+  for (const boundary of nodes.filter(isBoundaryNode)) {
+    const kind = getBoundaryKind(boundary);
+    if (!kind) continue;
+    for (const node of nodes) {
+      if (node.type !== "service" || node.hidden || !isContainedBy(boundary, node, NEST_INSET)) continue;
+      const service = opts.resolveService(node);
+      if (!service || resolveServicePlacement(kind, node, opts) !== "External") continue;
+      issues.push({
+        boundaryId: boundary.id,
+        boundaryKind: kind,
+        serviceId: service.id,
+        message: `${service.id} is inside ${kind}, where its placement is external.`,
+      });
+    }
+  }
+  return issues;
+}
+
+/** Fits only nodes the user has placed inside each boundary; auto-layout supplies semantic placement. */
 export function normalizeBoundaryLayout<T extends DiagramNodeLike>(nodes: T[], opts: BoundaryGeometryOptions): T[] {
   if (nodes.length === 0) return nodes;
 
-  let next = nodes.map((node) => ({
+  const next = nodes.map((node) => ({
     ...node,
-    position: { ...node.position },
-    style: node.style ? { ...node.style } : node.style,
+    position: { x: safeCoordinate(node.position?.x ?? 0), y: safeCoordinate(node.position?.y ?? 0) },
+    style: node.style
+      ? {
+          ...node.style,
+          ...(node.type === "boundary"
+            ? {
+                width: finiteDimension(node.style.width, BOUNDARY_W),
+                height: finiteDimension(node.style.height, BOUNDARY_H),
+              }
+            : {}),
+        }
+      : node.style,
     data: node.data ? { ...node.data } : node.data,
   })) as T[];
 
-  const boundaries = () =>
-    next
-      .filter(isBoundaryNode)
-      .sort((a, b) => boundaryDepth(nodeKind(a)) - boundaryDepth(nodeKind(b)));
+  // Move later same-level sibling groups apart before fitting, keeping their
+  // contents together so the correction does not break manual containment.
+  resolveSiblingOverlaps(next);
 
-  for (let pass = 0; pass < 3; pass++) {
-    const currentBoundaries = boundaries();
-    if (currentBoundaries.length === 0) break;
+  // Fit deepest containers first so parent bounds include the final child rect
+  // and preserve a visible 8px gap around nested outlines.
+  const ordered = next
+    .filter(isBoundaryNode)
+    .sort((a, b) => boundaryDepth(nodeKind(b)) - boundaryDepth(nodeKind(a)));
+  for (const boundary of ordered) fitOneBoundary(boundary, next);
 
-    for (const boundary of currentBoundaries) {
-      const kind = getBoundaryKind(boundary);
-      if (!kind) continue;
-
-      const serviceMembers = next.filter((node) => {
-        if (node.id === boundary.id || node.type === "boundary") return false;
-        const placement = resolveServicePlacement(kind, node, opts);
-        if (node.type === "text") return false;
-        return placement === "Recommended";
-      });
-
-      const nestedBoundaries = next.filter((node) => {
-        if (!isBoundaryNode(node) || node.id === boundary.id) return false;
-        const childKind = nodeKind(node) as BoundaryKind;
-        if (boundaryDepth(childKind) <= boundaryDepth(kind) || !canNestBoundary(kind, childKind)) return false;
-        return next.some((candidate) => {
-          if (candidate.type === "boundary" || candidate.type === "text") return false;
-          return resolveServicePlacement(childKind, candidate, opts) === "Recommended";
-        });
-      });
-
-      const memberRects = [
-        ...serviceMembers.map((node) => inflateRect(rectForNode(node), NODE_GUARD)),
-        ...nestedBoundaries.map((node) => inflateRect(rectForNode(node), NODE_GUARD)),
-      ];
-
-      if (memberRects.length > 0) {
-        const fitted = fitBoundaryRect(boundary, memberRects);
-        boundary.position.x = fitted.x;
-        boundary.position.y = fitted.y;
-        boundary.style = {
-          ...(boundary.style ?? {}),
-          width: fitted.width,
-          height: fitted.height,
-        };
-      }
-
-      const updatedBoundaryRect = rectForNode(boundary);
-      const outerProtected = inflateRect(updatedBoundaryRect, BOUNDARY_OUTER_GAP);
-
-      for (const node of next) {
-        if (node.id === boundary.id) continue;
-        if (node.type === "boundary") continue;
-
-        const placement = resolveServicePlacement(kind, node, opts);
-        if (placement !== "External") continue;
-
-        const nodeRect = inflateRect(rectForNode(node), NODE_GUARD);
-        if (!rectIntersects(nodeRect, outerProtected)) continue;
-
-        const pushed = pushRectOutOfObstacle(nodeRect, updatedBoundaryRect, BOUNDARY_OUTER_GAP);
-        node.position.x = Math.round(pushed.x + NODE_GUARD);
-        node.position.y = Math.round(pushed.y + NODE_GUARD);
-      }
-    }
+  const visibleBoundaries = next.filter((node) => node.type === "boundary" && !node.hidden);
+  for (const boundary of visibleBoundaries) {
+    const parents = visibleBoundaries.filter((candidate) =>
+      candidate.id !== boundary.id &&
+      canNestBoundary(getBoundaryKind(candidate)!, getBoundaryKind(boundary)!) &&
+      isContainedBy(candidate, boundary, NEST_INSET),
+    );
+    boundary.zIndex = 100 + parents.length * 10;
   }
 
-  return resolveLayoutCollisions(next, opts);
+  if (import.meta.env.DEV) {
+    const issues = validateBoundaryPlacements(next, opts);
+    const siblings = next.filter((node) => node.type === "boundary" && !node.hidden);
+    for (let i = 0; i < siblings.length; i++) {
+      const a = siblings[i]!;
+      const aKind = getBoundaryKind(a);
+      if (!aKind) continue;
+      for (const b of siblings.slice(i + 1)) {
+        const bKind = getBoundaryKind(b);
+        if (!bKind || boundaryDepth(aKind) !== boundaryDepth(bKind)) continue;
+        if (rectIntersects(rectForNode(a), rectForNode(b))) {
+          issues.push({
+            boundaryId: a.id,
+            boundaryKind: aKind,
+            serviceId: b.id,
+            message: `Sibling boundaries ${a.id} and ${b.id} overlap.`,
+          });
+        }
+      }
+    }
+    if (issues.length > 0) console.warn("[Architecture Designer] Boundary placement invariant:", issues);
+  }
+
+  return next;
 }

@@ -61,9 +61,9 @@ export const PAGE_META: Record<string, PageMeta> = {
   team: {
     title: "Team Collaboration — ArchGuard AI",
     description:
-      "Share architectures with reviewers, assign findings and track who resolved which rule violation.",
+      "Invite editors to collaborate on a saved architecture and manage project sharing access.",
     heading: "Team Collaboration",
-    subtitle: "Shared reviews, assigned findings and reviewer sign-off",
+    subtitle: "Invite editors and manage access to your active architecture",
     items: [
       { title: "Platform Team", detail: "6 members · owns 4 architectures", badge: "Owner" },
       { title: "Security Review Board", detail: "3 members · sign-off required for Banking", badge: "Reviewer" },

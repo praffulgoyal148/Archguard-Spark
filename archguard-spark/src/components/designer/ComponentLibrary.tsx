@@ -97,7 +97,7 @@ export function ComponentLibrary({ cloud, collapsed, onToggle, onAdd }: Props) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Search ${def.short} services...`}
-              className="h-8 pl-8 text-xs"
+              className="h-8 w-full pl-8 text-xs"
             />
           </div>
         </div>
@@ -193,11 +193,11 @@ function Section({
 }) {
   return (
     <div className="pt-3">
-      <div className="mb-1.5 flex min-w-0 items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="library-category-header mb-1.5 flex min-w-0 items-center justify-between gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {icon ? <Layers className="size-3" /> : null}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {count !== undefined ? (
-          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums text-muted-foreground">
+          <span className="library-category-count shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums text-muted-foreground">
             {count}
           </span>
         ) : null}
@@ -232,7 +232,7 @@ function ServiceCard({
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "designer-library-service-card flex min-w-0 w-full cursor-grab items-center gap-2 overflow-hidden rounded-md border border-border bg-card px-2 py-1.5 text-left text-xs transition-colors hover:border-primary/60 active:cursor-grabbing",
+        "designer-library-service-card flex min-w-0 w-full cursor-grab rounded-md border border-border bg-card text-left transition-colors hover:border-primary/60 active:cursor-grabbing",
       )}
     >
       <span
@@ -245,7 +245,7 @@ function ServiceCard({
           <Icon className="size-3" />
         )}
       </span>
-      <span className="designer-service-name min-w-0 flex-1 truncate leading-tight">
+      <span className="designer-service-name min-w-0 flex-1">
         {svc.name}
       </span>
     </button>

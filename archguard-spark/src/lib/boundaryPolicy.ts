@@ -37,6 +37,11 @@ const DEVOPS_SERVICE_IDS = new Set([
   "proton",
 ]);
 
+const PUBLIC_SUBNET_SERVICE_IDS = new Set([
+  "nat", "natgw", "azure-nat-gateway",
+  "bastion", "bastionhost", "bastion-host", "azure-bastion",
+]);
+
 const REGION_EXTERNAL_CATEGORIES = new Set(["clients", "cdn & edge", "devops"]);
 const VPC_EXTERNAL_CATEGORIES = new Set(["clients", "cdn & edge", "devops", "monitoring"]);
 const AZ_EXTERNAL_CATEGORIES = new Set(["clients", "cdn & edge", "devops"]);
@@ -50,7 +55,8 @@ const DATABASE_LAYER_EXTERNAL_CATEGORIES = new Set(["clients", "cdn & edge", "de
 const SECURITY_CONTROL_IDS = new Set([
   "iam", "cognito", "entra", "identityplatform", "iap",
   "waf", "armor", "ddos", "shield", "guardduty", "defender", "scc",
-  "nsg", "firewall", "security-group", "keyvault", "secrets", "secretmanager", "kms",
+  "nsg", "firewall", "network-firewall", "azure-firewall", "network-acl", "security-group",
+  "keyvault", "secrets", "secretmanager", "kms",
 ]);
 
 function categoryKey(service: PlacementService): string {
@@ -129,7 +135,12 @@ function physicalBoundaryPlacement(
 ): BoundaryPlacement {
   const category = categoryKey(service);
 
-  if (kind === "service-group" || kind === "service-boundary") {
+  if (kind === "service-boundary") {
+    if (category === "clients" || isDevOps(service)) return "External";
+    return "Recommended";
+  }
+
+  if (kind === "service-group") {
     if (isGlobalEdge(service) || isIdentity(service) || isDevOps(service)) return "Allowed";
     if (category === "compute" || category === "integration" || hasAnyCap(service, ["compute", "container", "serverless", "queue", "pubsub", "streaming"])) return "Recommended";
     return "External";
@@ -143,13 +154,11 @@ function physicalBoundaryPlacement(
   }
 
   if (kind === "region") {
-    if (isGlobalEdge(service) || isIdentity(service) || isDevOps(service)) return "External";
-    if (category === "clients") return "External";
     return "Recommended";
   }
 
   if (kind === "vpc") {
-    if (isGlobalEdge(service) || isIdentity(service) || isDevOps(service) || category === "clients") return "External";
+    if (isGlobalEdge(service) || hasAnyCap(service, ["api-gateway"]) || isIdentity(service) || isDevOps(service) || category === "clients") return "External";
     if (isMonitoring(service)) return "External";
     if (isAzurePaaS(service, cloud)) return "External";
     if (isComputeLike(service) || isNetworkLike(service) || isSecurityLike(service)) return "Recommended";
@@ -160,7 +169,7 @@ function physicalBoundaryPlacement(
   }
 
   if (kind === "az") {
-    if (isGlobalEdge(service) || isIdentity(service) || isDevOps(service) || category === "clients") return "External";
+    if (isGlobalEdge(service) || hasAnyCap(service, ["api-gateway"]) || isIdentity(service) || isDevOps(service) || category === "clients") return "External";
     if (isAzurePaaS(service, cloud)) return "External";
     if (isComputeLike(service) || isNetworkLike(service) || isDataLike(service) || isStorageLike(service) || isAnalyticsLike(service) || isAiMlLike(service)) {
       return "Recommended";
@@ -174,12 +183,13 @@ function physicalBoundaryPlacement(
       return "External";
     }
     if (isAzurePaaS(service, cloud)) return "External";
-    if (hasAnyCap(service, ["load-balancer", "api-gateway", "reverse-proxy", "waf"])) return "Recommended";
+    if (PUBLIC_SUBNET_SERVICE_IDS.has(service.id.toLowerCase()) || hasAnyCap(service, ["load-balancer", "api-gateway", "reverse-proxy", "waf"])) return "Recommended";
     return "External";
   }
 
   if (kind === "private-subnet") {
     if (category === "clients" || isGlobalEdge(service) || isIdentity(service) || isDevOps(service)) return "External";
+    if (PUBLIC_SUBNET_SERVICE_IDS.has(service.id.toLowerCase())) return "External";
     if (isAzurePaaS(service, cloud)) return "External";
     if (isComputeLike(service) || isDataLike(service) || isStorageLike(service) || isNetworkLike(service) || isSecurityLike(service) || isIntegrationLike(service) || isMonitoring(service) || isAnalyticsLike(service) || isAiMlLike(service)) {
       return "Recommended";

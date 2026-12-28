@@ -16,8 +16,9 @@ import {
   LogIn,
   UserPlus,
   CircleUserRound,
+  ChevronLeft,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
@@ -46,18 +47,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isDesigner = pathname === "/designer";
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+  const [isSidebarWide, setIsSidebarWide] = useState(false);
   const [designerSidebarOpen, setDesignerSidebarOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const { user, displayName: sidebarUserLabel } = useAuth();
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authOpen, setAuthOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState<number | null>(null);
+  const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] = useState(false);
   const sidebarUserInitial = user?.initial ?? sidebarUserLabel[0]?.toUpperCase() ?? "?";
+  const sidebarIsCollapsed = sidebarCollapsed || !isSidebarWide;
 
   useEffect(() => {
     const savedPreference = window.localStorage.getItem("sidebar.collapsed") === "1";
+    const savedWidth = Number(window.localStorage.getItem("sidebar.width"));
     setSidebarCollapsed(savedPreference);
+    if (Number.isFinite(savedWidth) && savedWidth >= 168 && savedWidth <= 360) {
+      setSidebarWidth(savedWidth);
+    }
     setSidebarPreferenceLoaded(true);
   }, []);
 
@@ -68,14 +77,63 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)");
+    const wideMedia = window.matchMedia("(min-width: 1024px)");
     const syncDesignerSidebar = () => {
       setIsDesktopViewport(media.matches);
       setDesignerSidebarOpen(media.matches);
     };
+    const syncSidebarWidth = () => setIsSidebarWide(wideMedia.matches);
     media.addEventListener("change", syncDesignerSidebar);
+    wideMedia.addEventListener("change", syncSidebarWidth);
     syncDesignerSidebar();
-    return () => media.removeEventListener("change", syncDesignerSidebar);
+    syncSidebarWidth();
+    return () => {
+      media.removeEventListener("change", syncDesignerSidebar);
+      wideMedia.removeEventListener("change", syncSidebarWidth);
+    };
   }, []);
+
+  const updateSidebarWidth = (clientX: number) => {
+    const width = Math.min(360, Math.max(168, Math.round(clientX)));
+    setSidebarWidth(width);
+    window.localStorage.setItem("sidebar.width", String(width));
+  };
+
+  const handleSidebarResizeStart = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSidebarResizing(true);
+  };
+
+  const handleSidebarResize = (event: PointerEvent<HTMLDivElement>) => {
+    if (sidebarResizing) updateSidebarWidth(event.clientX);
+  };
+
+  const handleSidebarResizeEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setSidebarResizing(false);
+  };
+
+  const handleSidebarResizeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const currentWidth = sidebarWidth ?? event.currentTarget.parentElement?.getBoundingClientRect().width ?? 208;
+    const step = event.shiftKey ? 32 : 8;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      updateSidebarWidth(currentWidth - step);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      updateSidebarWidth(currentWidth + step);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      updateSidebarWidth(168);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      updateSidebarWidth(360);
+    }
+  };
 
   const toggleAppTheme = () => {
     const nextCanvasTheme = theme === "dark" ? "light" : "dark";
@@ -104,14 +162,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="app-shell flex h-screen w-full overflow-hidden bg-background text-foreground">
       <aside
         id="archguard-sidebar"
         aria-hidden={isDesigner && !designerSidebarOpen}
         inert={isDesigner && !designerSidebarOpen}
         className={cn(
-          "archguard-sidebar shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width,transform,opacity] duration-200 ease-in-out motion-reduce:transition-none",
-          sidebarCollapsed ? "w-14" : "w-[var(--sidebar-width)]",
+          "archguard-sidebar relative shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width,transform,opacity] duration-200 ease-in-out motion-reduce:transition-none",
+          sidebarResizing && "select-none transition-none",
+          sidebarIsCollapsed ? "nav-sidebar--collapsed w-14" : "w-[var(--sidebar-width)]",
           isDesigner
             ? cn(
                 "fixed bottom-0 left-0 top-16 z-50 flex shadow-xl",
@@ -123,24 +182,54 @@ export function AppShell({ children }: { children: ReactNode }) {
               )
             : "hidden md:flex",
         )}
+        style={sidebarWidth !== null && !sidebarIsCollapsed ? { width: `${sidebarWidth}px` } : undefined}
       >
-        <Link
-          to="/"
-          aria-label="ArchGuard AI home"
-          title="ArchGuard AI home"
-          className={cn(
-            "flex items-center gap-2.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            sidebarCollapsed ? "justify-center px-2" : "px-4",
-          )}
-        >
-          <div className="flex shrink-0 items-center justify-center">
-            <img src="/ArchGuard_Logo.png" alt="ArchGuard Logo" className="sidebar-logo h-9 w-auto object-contain" />
-          </div>
-          <div className={cn("leading-tight", sidebarCollapsed && "hidden")}>
-            <div className="sidebar-brand-title text-sm font-semibold tracking-tight">ArchGuard AI</div>
-            <div className="sidebar-brand-subtitle text-[11px] text-muted-foreground">Architecture Review</div>
-          </div>
-        </Link>
+        {!sidebarIsCollapsed && (
+          <div
+            role="separator"
+            aria-label="Resize ArchGuard AI panel"
+            aria-orientation="vertical"
+            aria-valuemin={168}
+            aria-valuemax={360}
+            aria-valuenow={sidebarWidth ?? 208}
+            tabIndex={0}
+            className="sidebar-resize-handle"
+            onPointerDown={handleSidebarResizeStart}
+            onPointerMove={handleSidebarResize}
+            onPointerUp={handleSidebarResizeEnd}
+            onPointerCancel={handleSidebarResizeEnd}
+            onKeyDown={handleSidebarResizeKeyDown}
+          />
+        )}
+        <header className={cn("nav-sidebar__header", sidebarIsCollapsed && "nav-sidebar__header--collapsed")}>
+          <Link
+            to="/"
+            aria-label="ArchGuard AI home"
+            title="ArchGuard AI home"
+            className={cn(
+              "nav-sidebar__brand flex min-w-0 items-center gap-2.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              sidebarIsCollapsed ? "justify-center px-1" : "px-4",
+            )}
+          >
+            <div className="flex shrink-0 items-center justify-center">
+              <img src="/ArchGuard_Logo.png" alt="ArchGuard Logo" className="sidebar-logo h-9 w-auto object-contain" />
+            </div>
+            <div className={cn("nav-sidebar__brand-text min-w-0 leading-tight", sidebarIsCollapsed && "hidden")}>
+              <div className="sidebar-brand-title text-sm font-semibold tracking-tight">ArchGuard AI</div>
+              <div className="sidebar-brand-subtitle text-[11px] text-muted-foreground">Architecture Review</div>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className="nav-collapse-btn"
+            aria-label={sidebarIsCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!sidebarIsCollapsed}
+            title={sidebarIsCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setSidebarCollapsed((collapsed) => isSidebarWide ? !collapsed : false)}
+          >
+            <ChevronLeft size={20} className={cn("nav-collapse-icon", sidebarIsCollapsed && "nav-collapse-icon--collapsed")} />
+          </button>
+        </header>
 
         <nav className="sidebar-nav min-h-0 flex-1 space-y-0.5 overflow-hidden px-2 py-2">
           {NAV.filter((item) => item.to !== "/profile" || Boolean(user)).map((item) => {
@@ -149,45 +238,37 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
+                title={item.label}
                 className={cn(
                   "archguard-sidebar-link flex min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                  sidebarCollapsed && "justify-center px-0",
+                  sidebarIsCollapsed && "justify-center px-0",
                   active
                     ? "archguard-sidebar-link--active bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_2px_0_0_0_var(--sidebar-primary)]"
                     : "text-sidebar-foreground/75",
                 )}
               >
                 <item.icon className={cn("size-4 shrink-0", active && "text-primary")} />
-                <span className={cn("min-w-0 whitespace-nowrap", sidebarCollapsed && "hidden")}>{item.label}</span>
+                <span className={cn("min-w-0 flex-1 truncate", sidebarIsCollapsed && "hidden")}>{item.label}</span>
               </Link>
             );
           })}
           {!user && <>
-            <Link to="/login" className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarCollapsed && "justify-center px-0")}>
+            <Link to="/login" className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarIsCollapsed && "justify-center px-0")}>
               <LogIn className="size-4 shrink-0" />
-              <span className={cn("whitespace-nowrap", sidebarCollapsed && "hidden")}>Login</span>
+              <span className={cn("whitespace-nowrap", sidebarIsCollapsed && "hidden")}>Login</span>
             </Link>
-            <Link to="/signup" className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarCollapsed && "justify-center px-0")}>
+            <Link to="/signup" className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarIsCollapsed && "justify-center px-0")}>
               <UserPlus className="size-4 shrink-0" />
-              <span className={cn("whitespace-nowrap", sidebarCollapsed && "hidden")}>Sign Up</span>
+              <span className={cn("whitespace-nowrap", sidebarIsCollapsed && "hidden")}>Sign Up</span>
             </Link>
           </>}
         </nav>
 
-        <button
-          type="button"
-          onClick={() => setSidebarCollapsed((value) => !value)}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="mx-2 mb-2 flex h-8 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent"
-        >
-          {sidebarCollapsed ? "›" : "‹"}
-        </button>
         <div className="sidebar-theme px-2 pb-2">
           {user ? (
             <Link
               to="/profile"
-              className={cn("sidebar-user-chip mb-1 flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground transition-colors hover:bg-sidebar-accent", sidebarCollapsed && "justify-center px-0")}
+              className={cn("sidebar-user-chip mb-1 flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground transition-colors hover:bg-sidebar-accent", sidebarIsCollapsed && "justify-center px-0")}
               aria-label={`Open profile for ${sidebarUserLabel}`}
               title={sidebarUserLabel}
             >
@@ -197,7 +278,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </AvatarFallback>
               </Avatar>
               {sidebarUserLabel ? (
-                <span className={cn("sidebar-user-name min-w-0 truncate text-[13px] font-medium", sidebarCollapsed && "hidden")}>
+                <span className={cn("sidebar-user-name min-w-0 truncate text-[13px] font-medium", sidebarIsCollapsed && "hidden")}>
                   {sidebarUserLabel}
                 </span>
               ) : null}
@@ -206,14 +287,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             onClick={toggleAppTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarCollapsed && "justify-center px-0")}
+            className={cn("archguard-sidebar-link flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground/75 transition-colors", sidebarIsCollapsed && "justify-center px-0")}
           >
             {theme === "dark" ? <Sun className="size-4 shrink-0" /> : <Moon className="size-4 shrink-0" />}
-            <span className={cn("whitespace-nowrap", sidebarCollapsed && "hidden")}>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+            <span className={cn("whitespace-nowrap", sidebarIsCollapsed && "hidden")}>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
           </button>
         </div>
 
-        <div className={cn("border-t border-sidebar-border p-3", sidebarCollapsed && "hidden")}>
+        <div className={cn("border-t border-sidebar-border p-3", sidebarIsCollapsed && "hidden")}>
           <div className="archguard-sidebar-note rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-3">
             <p className="text-[11px] leading-relaxed text-sidebar-foreground/80">
               <span className="font-medium text-sidebar-foreground/95">Rule Engine decides.</span> AI explains.
@@ -242,7 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           value={isDesigner
             ? {
                 open: isDesktopViewport
-                  ? !sidebarCollapsed
+                  ? !sidebarIsCollapsed
                   : designerSidebarOpen,
                 toggle: toggleDesignerSidebar,
               }

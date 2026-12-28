@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   MessageCircle,
   PiggyBank,
+  RefreshCw,
   Send,
   Sparkles,
   X,
@@ -35,11 +36,26 @@ import type { ArchitectureReviewResponse, ReviewSeverity } from "@/lib/architect
 import { streamAiReviewerResponse } from "@/lib/aiChat";
 import { cn } from "@/lib/utils";
 
+const REVIEW_TAB_STORAGE_KEY = "archguard.review-panel.active-tab";
+const REVIEW_TAB_IDS = ["ai", "score", "cost", "fixes", "analysis"] as const;
+type ReviewTabId = (typeof REVIEW_TAB_IDS)[number];
+
+function readReviewTab(): ReviewTabId {
+  if (typeof window === "undefined") return "ai";
+  try {
+    const saved = window.sessionStorage.getItem(REVIEW_TAB_STORAGE_KEY);
+    return REVIEW_TAB_IDS.includes(saved as ReviewTabId) ? (saved as ReviewTabId) : "ai";
+  } catch {
+    return "ai";
+  }
+}
+
 interface Props {
   result: AnalysisResult | null;
   aiReview: ArchitectureReviewResponse | null;
   aiReviewLoading: boolean;
   aiReviewError: string | null;
+  lastReviewedAt: string | null;
   ctx: ProjectContext;
   graph: ArchGraph;
   cost: CostEstimate;
@@ -60,6 +76,7 @@ export function ReviewPanel({
   aiReview,
   aiReviewLoading,
   aiReviewError,
+  lastReviewedAt,
   ctx,
   graph,
   cost,
@@ -77,7 +94,7 @@ export function ReviewPanel({
   const asideRef = useRef<HTMLElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const askAiScrollRef = useRef<HTMLDivElement | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("analysis");
+  const [activeTab, setActiveTab] = useState<ReviewTabId>(readReviewTab);
   // Keep the architecture conversation visible in the AI tab so users can
   // immediately see the chat and its latest answer without reopening it.
   const [askAiOpen, setAskAiOpen] = useState(true);
@@ -88,7 +105,7 @@ export function ReviewPanel({
   const tabScroll = useRef<Record<string, number>>({});
   const [dragging, setDragging] = useState(false);
   const isEmpty = nodeCount === 0;
-  const tabIndex = ["analysis", "score", "cost", "suggestions", "ai"].indexOf(activeTab);
+  const tabIndex = REVIEW_TAB_IDS.indexOf(activeTab);
   const quickQuestions = [
     "What's my score?",
     "Biggest weaknesses",
@@ -97,6 +114,14 @@ export function ReviewPanel({
     "Scalability",
     "Compliance",
   ];
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(REVIEW_TAB_STORAGE_KEY, activeTab);
+    } catch {
+      // The selected tab still persists while the panel remains mounted.
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     if (aiReviewLoading) {
@@ -265,7 +290,8 @@ export function ReviewPanel({
               if (scrollContainerRef.current) {
                 tabScroll.current[activeTab] = scrollContainerRef.current.scrollTop;
               }
-              setActiveTab(v);
+              if (!REVIEW_TAB_IDS.includes(v as ReviewTabId)) return;
+              setActiveTab(v as ReviewTabId);
               // restore saved position (or scroll to top) for the new tab
               setTimeout(() => {
                 if (!scrollContainerRef.current) return;
@@ -277,8 +303,8 @@ export function ReviewPanel({
           >
             <TabsList className="review-panel-tabs relative m-2.5 grid grid-cols-5">
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 rounded-md bg-background shadow transition-[left,width] duration-200 ease-out motion-reduce:transition-none" style={{ left: `calc(${Math.max(tabIndex, 0) * 20}% + 0.25rem)`, width: "calc(20% - 0.5rem)" }} />
-              <TabsTrigger value="analysis" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
-                Analysis
+              <TabsTrigger value="ai" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">
+                AI
               </TabsTrigger>
               <TabsTrigger value="score" onClick={onScoreTabClick} className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
                 Score
@@ -286,11 +312,11 @@ export function ReviewPanel({
               <TabsTrigger value="cost" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
                 Cost
               </TabsTrigger>
-              <TabsTrigger value="suggestions" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
+              <TabsTrigger value="fixes" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
                 Fixes
               </TabsTrigger>
-              <TabsTrigger value="ai" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
-                AI
+              <TabsTrigger value="analysis" className="relative z-10 text-[11px] data-[state=active]:bg-transparent data-[state=active]:shadow-none">
+                Analysis
               </TabsTrigger>
             </TabsList>
 
@@ -454,7 +480,7 @@ export function ReviewPanel({
                 <CostCard cost={cost} ctx={ctx} defaultOpen />
               </TabsContent>
 
-              <TabsContent value="suggestions" className="tab-panel-content mt-0 space-y-2">
+              <TabsContent value="fixes" className="tab-panel-content mt-0 space-y-2">
                 {isEmpty ? <EmptyArchitecture onFocusLibrary={onFocusLibrary} /> : null}
                 {result.issues.map((r, i) => (
                   <div key={r.rule.id} className="rounded-lg border border-border bg-card p-2.5">
@@ -473,25 +499,42 @@ export function ReviewPanel({
 
               <TabsContent value="ai" className="tab-panel-content mt-0 space-y-3">
                 <div className="overflow-hidden rounded-xl border border-slate-300/80 bg-background shadow-sm dark:border-white/15">
-                  <div className="flex items-start justify-between gap-2 border-b border-indigo-200/80 bg-indigo-100/70 px-3 py-2 dark:border-indigo-900/60 dark:bg-indigo-950/35">
+                  <div className="reviewer-header flex items-start justify-between gap-2 border-b border-indigo-200/80 bg-indigo-100/70 px-3 py-2 dark:border-indigo-900/60 dark:bg-indigo-950/35">
                     <div className="flex min-w-0 items-center gap-2">
                       <img src="/Ask_AI_logo.png" alt="" className="size-9 shrink-0 rounded-lg object-contain" />
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold tracking-tight">AI Architecture Reviewer</div>
-                        <div className="text-[10px] text-indigo-900 dark:text-indigo-100">
+                        <div className="reviewer-title text-[13px] font-semibold tracking-tight">AI Architecture Reviewer</div>
+                        <div className="reviewer-sub text-[10px] text-indigo-900 dark:text-indigo-100">
                           Architecture-aware assistant
                         </div>
+                        {lastReviewedAt ? (
+                          <div className="text-[9px] text-muted-foreground">
+                            Last reviewed: {new Date(lastReviewedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setAskAiOpen((open) => !open)}
-                      aria-label={askAiOpen ? "Close Ask AI" : "Open Ask AI"}
-                      title={askAiOpen ? "Close Ask AI" : "Ask about this architecture"}
-                      className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
-                    >
-                      {askAiOpen ? <X className="size-3.5" /> : <MessageCircle className="size-3.5" />}
-                    </button>
+                    <div className="reviewer-actions ml-auto flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="reviewer-refresh"
+                        onClick={onRun}
+                        disabled={aiReviewLoading}
+                        aria-label="Refresh AI review"
+                        title="Refresh AI review"
+                      >
+                        <RefreshCw className={cn("size-[18px]", aiReviewLoading && "reviewer-refresh-icon--spinning")} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onToggle}
+                        aria-label="Close Architecture Review panel"
+                        title="Close Architecture Review panel"
+                        className="reviewer-close rounded-full p-1 text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-3 p-3">

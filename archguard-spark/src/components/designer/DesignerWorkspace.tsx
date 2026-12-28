@@ -518,7 +518,18 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [collaborationConnected, setCollaborationConnected] = useState(false);
   const [sharingActive, setSharingActive] = useState(false);
-  const [libCollapsed, setLibCollapsed] = useState(false);
+  const [libCollapsed, setLibCollapsed] = useState(() =>
+    typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches,
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const syncLibraryVisibility = () => setLibCollapsed(!media.matches);
+    media.addEventListener("change", syncLibraryVisibility);
+    syncLibraryVisibility();
+    return () => media.removeEventListener("change", syncLibraryVisibility);
+  }, []);
+
   // Review is an explicit user-invoked workspace panel. New/empty canvases
   // should keep the full canvas width until the user asks for a review.
   const [isReviewPanelOpen, setIsReviewPanelOpen] = useState(false);
@@ -532,6 +543,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
   const [aiReview, setAiReview] = useState<ArchitectureReviewResponse | null>(null);
   const [aiReviewLoading, setAiReviewLoading] = useState(false);
   const [aiReviewError, setAiReviewError] = useState<string | null>(null);
+  const [lastReviewedAt, setLastReviewedAt] = useState<string | null>(null);
   const [failureOpen, setFailureOpen] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
@@ -1368,6 +1380,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     setAiReviewError(null);
     try {
       setAiReview(await requestArchitectureReview(reviewPayload));
+      setLastReviewedAt(new Date().toISOString());
     } catch (error) {
       const message = error instanceof Error
         ? error.message
@@ -1719,19 +1732,11 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
     a.remove();
   }
 
-  async function handleSave(): Promise<void> {
-    if (!wrapper.current) {
-      toast.error("Canvas not ready");
-      return;
-    }
-    try {
-      const dataUrl = await captureFlowAsDataUrl(wrapper.current, { scale: 3, type: "png" });
-      await downloadDataUrl(dataUrl, `architecture-${Date.now()}.png`);
-      toast.success("Image saved to your device");
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to save image: " + String(err));
-    }
+  function handleSave(): void {
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    saveGraph({ nodes, edges });
+    toast.success("Project saved");
   }
 
   async function handleExport(): Promise<void> {
@@ -1845,7 +1850,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
   return (
     <div className="designer-workspace flex min-h-0 min-w-0 max-w-full flex-1 flex-col">
       <header className="designer-header flex flex-nowrap items-center justify-between gap-2 border-b border-border bg-surface/70 px-4 py-2.5">
-        {designerNavigation && (
+        {designerNavigation && !isDesktopViewport && (
           <Button
             variant="ghost"
             size="icon"
@@ -1935,7 +1940,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
           </Button>
         </div>
         <div className="designer-export-actions flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <Button variant="ghost" size="sm" className="designer-icon-action" onClick={handleSave} title="Save image">
+          <Button variant="ghost" size="sm" className="designer-icon-action" onClick={handleSave} title="Save project">
             <Save className="size-4" /><span className="designer-action-label">Save</span>
           </Button>
           {user && !collaborationInviteToken && (
@@ -1967,10 +1972,11 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
             onClick={() => setFailureOpen(true)}
             className="designer-icon-action designer-failure-action border-destructive/40 text-destructive hover:bg-destructive/8"
             title="Simulate a component failure and assess impact"
+            aria-label="Simulate Failure"
           >
             <ZapOff className="size-4" /><span className="designer-action-label">Simulate Failure</span>
           </Button>
-          <Button size="sm" className="designer-icon-action designer-review-action" onClick={() => (isReviewPanelOpen ? setIsReviewPanelOpen(false) : runReview())} title="Review architecture">
+          <Button size="sm" className="designer-icon-action designer-review-action" onClick={() => (isReviewPanelOpen ? setIsReviewPanelOpen(false) : runReview())} title="Review architecture" aria-label="Review Architecture">
             <Sparkles className="size-4" /><span className="designer-action-label">Review Architecture</span>
           </Button>
         </div>
@@ -2168,6 +2174,7 @@ function Inner({ ctx, onEditContext, onNewProject, collaborationInviteToken }: W
           aiReview={aiReview}
           aiReviewLoading={aiReviewLoading}
           aiReviewError={aiReviewError}
+          lastReviewedAt={lastReviewedAt}
           ctx={ctx}
           graph={activeGraph}
           cost={cost}

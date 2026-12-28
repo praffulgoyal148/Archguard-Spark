@@ -92,10 +92,10 @@ function boundaryForNode(node: AnalysisDiagramNode, boundaries: AnalysisDiagramN
   const inside = boundaries.filter((boundary) => {
     const boundaryRect = rectForNode(boundary);
     const inner = {
-      x: boundaryRect.x + 18,
-      y: boundaryRect.y + 18,
-      width: Math.max(0, boundaryRect.width - 36),
-      height: Math.max(0, boundaryRect.height - 36),
+      x: boundaryRect.x + 8,
+      y: boundaryRect.y + 8,
+      width: Math.max(0, boundaryRect.width - 16),
+      height: Math.max(0, boundaryRect.height - 16),
     };
     return rectContainsRect(inner, nodeRect);
   });
@@ -117,10 +117,10 @@ function availabilityZoneForNode(
     if (boundary.data?.["kind"] !== "az") return false;
     const boundaryRect = rectForNode(boundary);
     const inner = {
-      x: boundaryRect.x + 18,
-      y: boundaryRect.y + 18,
-      width: Math.max(0, boundaryRect.width - 36),
-      height: Math.max(0, boundaryRect.height - 36),
+      x: boundaryRect.x + 8,
+      y: boundaryRect.y + 8,
+      width: Math.max(0, boundaryRect.width - 16),
+      height: Math.max(0, boundaryRect.height - 16),
     };
     return rectContainsRect(inner, nodeRect);
   })?.id;
@@ -131,7 +131,7 @@ export function buildArchGraphFromDiagram(
   edges: AnalysisDiagramEdge[],
   cloud: CloudId,
 ): ArchGraph {
-  const boundaries = nodes.filter((node) => node.type === "boundary");
+  const boundaries = nodes.filter((node) => node.type === "boundary" && !node.hidden);
   const serviceNodes = nodes.filter((node) => node.type === "service");
   const graphNodes = serviceNodes.map((node) => {
     const serviceId = typeof node.data?.["serviceId"] === "string" ? node.data["serviceId"] : "";

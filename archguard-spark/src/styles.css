@@ -188,16 +188,18 @@
   color: color-mix(in oklab, var(--sidebar-foreground) 86%, transparent);
 }
 
-.archguard-sidebar-link:hover {
-  border-color: color-mix(in oklab, var(--sidebar-primary) 9%, transparent);
-  background: color-mix(in oklab, var(--sidebar-accent) 60%, transparent);
-  color: var(--sidebar-accent-foreground);
+.archguard-sidebar-link:hover,
+.archguard-sidebar-link--active,
+.archguard-sidebar-link--active:hover {
+  border-color: color-mix(in oklab, var(--primary) 32%, var(--sidebar-border));
+  background: color-mix(in oklab, var(--primary) 12%, var(--sidebar));
+  color: var(--primary);
+  box-shadow: inset 3px 0 0 var(--primary), 0 5px 14px -12px var(--primary);
 }
 
-.archguard-sidebar-link--active {
-  border-color: color-mix(in oklab, var(--sidebar-primary) 12%, transparent);
-  background: color-mix(in oklab, var(--sidebar-primary) 9%, transparent);
-  box-shadow: inset 2px 0 0 var(--sidebar-primary), 0 8px 20px -16px var(--sidebar-primary);
+.archguard-sidebar-link:hover svg,
+.archguard-sidebar-link--active svg {
+  color: var(--primary);
 }
 
 .archguard-sidebar-note {
@@ -255,8 +257,8 @@
    accounted for. Keep the same toolbar structure, but let its text labels
    collapse to icon-only controls before anything can push the canvas out. */
 :root {
-  --sidebar-width: 236px;
-  --designer-library-width: clamp(220px, 22vw, 300px);
+  --sidebar-width: 208px;
+  --designer-library-width: 248px;
 }
 
 .designer-project-meta > div {
@@ -838,10 +840,6 @@
 }
 
 @media (min-width: 768px) and (max-width: 1440px) {
-  :root {
-    --sidebar-width: 216px;
-  }
-
   .designer-header {
     gap: 0.25rem;
     padding: 0.375rem 1rem 0.375rem 0.75rem;
@@ -1119,10 +1117,6 @@
 }
 
 @media (min-width: 768px) and (max-width: 1150px) {
-  :root {
-    --sidebar-width: 200px;
-  }
-
   .archguard-sidebar > div:first-child {
     gap: 0.375rem;
     padding: 0.5rem 0.625rem;
@@ -1930,7 +1924,7 @@
   padding-inline: 6px !important;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1440px) {
   .designer-failure-action .designer-action-label,
   .designer-review-action .designer-action-label {
     display: none;
@@ -2154,10 +2148,6 @@
 /* Compact the primary navigation on smaller laptop displays while keeping
    the full sidebar treatment for larger desktop screens. */
 @media (min-width: 1151px) and (max-width: 1440px) {
-  :root {
-    --sidebar-width: 216px;
-  }
-
   .archguard-sidebar > div:first-child {
     gap: 0.5rem;
     padding: 0.75rem 0.875rem;
@@ -2833,11 +2823,7 @@ div[class*="lg:grid-cols-[0.85fr_1.15fr]"] > div:first-child {
   }
 }
 
-@media (min-width: 1280px) and (max-width: 1536px) {
-  :root {
-    --sidebar-width: clamp(12.5rem, 15vw, 14.75rem);
-  }
-
+@media (min-width: 1280px) and (max-width: 1535px) {
   .designer-workspace,
   .designer-header,
   .designer-component-library {
@@ -2885,4 +2871,364 @@ div[class*="lg:grid-cols-[0.85fr_1.15fr]"] > div:first-child {
     padding: clamp(0.25rem, 0.38vw, 0.375rem);
     font-size: clamp(0.625rem, 0.72vw, 0.75rem);
   }
+}
+
+
+/* Keep both designer rails predictable at the requested viewport tiers. */
+@media (min-width: 1536px) {
+  :root {
+    --sidebar-width: 208px;
+    --designer-library-width: 248px;
+  }
+}
+
+@media (min-width: 1366px) and (max-width: 1535px) {
+  :root {
+    --sidebar-width: 184px;
+    --designer-library-width: 220px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1365px) {
+  :root {
+    --sidebar-width: 168px;
+    --designer-library-width: 196px;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --sidebar-width: 168px;
+    --designer-library-width: 196px;
+  }
+}
+
+.designer-library-service-card {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+  font-size: clamp(12px, 0.82vw, 13.5px);
+}
+
+.designer-library-service-card .designer-service-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+.designer-library-service-card > span:first-child {
+  flex-shrink: 0;
+}
+
+.designer-component-library > div:last-child > div:nth-child(2) input {
+  width: 100%;
+  font-size: clamp(12px, 0.85vw, 13.5px);
+}
+
+@media (max-width: 1023px) {
+  .archguard-sidebar {
+    width: 56px !important;
+  }
+
+  .archguard-sidebar .sidebar-brand-title,
+  .archguard-sidebar .sidebar-brand-subtitle,
+  .archguard-sidebar .archguard-sidebar-link > span,
+  .archguard-sidebar .sidebar-user-name {
+    display: none;
+  }
+
+  .archguard-sidebar > a:first-child,
+  .archguard-sidebar .archguard-sidebar-link {
+    justify-content: center;
+  }
+
+  .archguard-sidebar .sidebar-nav {
+    padding-inline: 0.25rem;
+  }
+
+  .archguard-sidebar .archguard-sidebar-link {
+    padding-inline: 0;
+  }
+}
+
+.report-card {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.report-card:hover:not(:disabled) {
+  border-color: #9ca3af;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.report-card:active:not(:disabled) {
+  transform: scale(0.995);
+}
+
+.report-card:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.report-card:disabled {
+  cursor: not-allowed;
+}
+
+.report-badge {
+  cursor: pointer;
+}
+
+.report-card:disabled .report-badge {
+  cursor: not-allowed;
+}
+
+.sidebar-resize-handle {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.sidebar-resize-handle::after {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  bottom: 0;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+  content: "";
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.sidebar-resize-handle:hover::after,
+.sidebar-resize-handle:focus-visible::after {
+  opacity: 0.8;
+}
+
+@media (max-width: 1023px) {
+  .sidebar-resize-handle {
+    display: none;
+  }
+}
+
+.nav-sidebar__header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+
+.nav-sidebar__brand {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nav-sidebar__brand-text {
+  overflow: hidden;
+}
+
+.nav-sidebar__brand-text .sidebar-brand-title,
+.nav-sidebar__brand-text .sidebar-brand-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-collapse-btn {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  margin-left: auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #111827;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.nav-collapse-btn:hover {
+  border-color: #d1d5db;
+  background: #f3f4f6;
+}
+
+.nav-collapse-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.nav-collapse-icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.25;
+  transition: transform 160ms ease;
+}
+
+.nav-collapse-icon--collapsed {
+  transform: rotate(180deg);
+}
+
+.nav-sidebar--collapsed .nav-sidebar__header {
+  justify-content: center;
+  gap: 0;
+  padding: 8px 2px;
+}
+
+.nav-sidebar--collapsed .nav-sidebar__brand {
+  flex: 0 0 24px;
+  padding: 0;
+}
+
+.nav-sidebar--collapsed .nav-sidebar__brand .sidebar-logo {
+  width: 24px;
+  height: 24px;
+}
+
+.nav-sidebar--collapsed .nav-collapse-btn {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+  margin-left: 0;
+}
+
+@media (max-width: 1023px) {
+  .nav-sidebar__header {
+    justify-content: center;
+    gap: 0;
+    padding: 8px 2px;
+  }
+
+  .nav-sidebar__brand {
+    flex: 0 0 24px;
+    padding: 0;
+  }
+
+  .nav-sidebar__brand .sidebar-logo {
+    width: 24px;
+    height: 24px;
+  }
+
+  .nav-collapse-btn {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+    margin-left: 0;
+  }
+}
+
+.reviewer-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reviewer-refresh {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  transition: background-color 120ms ease;
+}
+
+.reviewer-refresh:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.reviewer-refresh:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.reviewer-refresh:focus-visible,
+.reviewer-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.reviewer-refresh-icon--spinning {
+  animation: reviewer-refresh-spin 1s linear infinite;
+}
+
+@keyframes reviewer-refresh-spin {
+  to { transform: rotate(360deg); }
+}
+
+:root {
+  --panel-border: #d1d5db;
+  --panel-divider: #e5e7eb;
+}
+
+.dark {
+  --panel-border: #374151;
+  --panel-divider: #374151;
+}
+
+.app-shell {
+  border: 1px solid var(--panel-border);
+}
+
+.archguard-sidebar {
+  border-right: 1px solid var(--panel-border) !important;
+}
+
+.designer-component-library {
+  border-right: 1px solid var(--panel-border) !important;
+}
+
+.designer-review-panel {
+  border-left: 1px solid var(--panel-border) !important;
+}
+
+.library-category-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #111827;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.library-category-count {
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  color: #111827;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.dark .library-category-header,
+.dark .library-category-count {
+  color: #f9fafb;
+}
+
+.dark .library-category-count {
+  background: #374151;
 }
